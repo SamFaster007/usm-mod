@@ -56,9 +56,17 @@ bool __cdecl hkFindIntersection(Vec3G p1,Vec3G p2,void* a3,void* a4,float* pt,fl
   if(webHit){*pt=bx;*(pt+1)=by;*(pt+2)=bz;if(CanWrite((uintptr_t)nm,12)){*nm=0.f;*(nm+1)=1.f;*(nm+2)=0.f;}if(a7&&CanWrite((uintptr_t)a7,4))*a7=(void*)GetHero();if(a8&&CanWrite((uintptr_t)a8,4))*a8=0;if(a9&&CanWrite((uintptr_t)a9,4))*a9=0;return true;}
   return hit;
 }
+void DrawRectD3D(uintptr_t dev,uintptr_t vt,int x0,int y0,int x1,int y1,uint32_t col,int W,int H){
+  if(x1<=0||y1<=0||x0>=W||y0>=H)return;
+  if(x0<0)x0=0;if(y0<0)y0=0;if(x1>W)x1=W;if(y1>H)y1=H;
+  if(x1<=x0||y1<=y0)return;
+  int r[4]={x0,y0,x1,y1};
+  ((int(__stdcall*)(uintptr_t,uint32_t,const int*,uint32_t,uint32_t,float,uint32_t))(*(uintptr_t*)(vt+0xAC)))(dev,1,r,1,col,1.0f,0);
+}
 void RenderNglWebBeam3D(float x1,float y1,float z1,float x2,float y2,float z2,float cx,float cy,float cz,float thick,uint32_t col){
-  float rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;int W=1024,H=768;
-  if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}
+  if(!CanRead(0x00971F94,4))return;uintptr_t dev=*(uintptr_t*)0x00971F94;if(!CanRead(dev,8))return;uintptr_t vt=*(uintptr_t*)dev;if(!CanRead(vt,0xC4))return;
+  int W=1024,H=768;uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);
+  float rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;
   if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){rx=*(float*)(po+0);ry=*(float*)(po+4);rz=*(float*)(po+8);ux=*(float*)(po+16);uy=*(float*)(po+20);uz=*(float*)(po+24);fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);}}}}
   float dx1=x1-cx,dy1=y1-cy,dz1=z1-cz,vz1=dx1*fx+dy1*fy+dz1*fz;
   float dx2=x2-cx,dy2=y2-cy,dz2=z2-cz,vz2=dx2*fx+dy2*fy+dz2*fz;
@@ -68,47 +76,50 @@ void RenderNglWebBeam3D(float x1,float y1,float z1,float x2,float y2,float z2,fl
   float fov=(float)W*0.652f;
   float sx1=W*0.5f+((dx1*rx+dy1*ry+dz1*rz)/vz1)*fov,sy1=H*0.5f-((dx1*ux+dy1*uy+dz1*uz)/vz1)*fov;
   float sx2=W*0.5f+((dx2*rx+dy2*ry+dz2*rz)/vz2)*fov,sy2=H*0.5f-((dx2*ux+dy2*uy+dz2*uz)/vz2)*fov;
-  float vx=sx2-sx1,vy=sy2-sy1,ln=sqrtf(vx*vx+vy*vy);if(ln<0.5f)return;
-  float r1=fmaxf(1.5f,fminf(12.f,(thick/vz1)*fov)),r2=fmaxf(1.5f,fminf(12.f,(thick/vz2)*fov));
-  float nx1=(-vy/ln)*r1,ny1=(vx/ln)*r1,nx2=(-vy/ln)*r2,ny2=(vx/ln)*r2;
-  void* q=malloc(112);memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;
-  void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;
-  *(float*)((uintptr_t)q+0x50)=0.02f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
-  *(f+0)=sx1-nx1;*(f+1)=sy1-ny1;*(u+4)=col;*(f+5)=sx1+nx1;*(f+6)=sy1+ny1;*(u+9)=col;
-  *(f+10)=sx2-nx2;*(f+11)=sy2-ny2;*(u+14)=col;*(f+15)=sx2+nx2;*(f+16)=sy2+ny2;*(u+19)=col;
-  ((NglAddQuad_t)0x0077AFE0)(q);free(q);
+  float ln=sqrtf((sx2-sx1)*(sx2-sx1)+(sy2-sy1)*(sy2-sy1));int steps=(int)(ln/3.0f)+1;if(steps>240)steps=240;if(steps<2)steps=2;
+  for(int s=0;s<=steps;++s){
+    float t=(float)s/(float)steps;float vz=vz1+(vz2-vz1)*t;
+    int px=(int)(sx1+(sx2-sx1)*t),py=(int)(sy1+(sy2-sy1)*t);
+    int rad=(int)fmaxf(1.5f,fminf(8.f,(thick/vz)*fov));
+    DrawRectD3D(dev,vt,px-rad,py-rad,px+rad,py+rad,col,W,H);
+  }
 }
 void UpdateNglWebs3D(){
   if(!g_Webs)g_Webs=(WebStrand*)calloc(64,sizeof(WebStrand));
-  if(!g_WebMode&&g_WebCount==0&&g_WebStage==0)return;int W=1024,H=768;if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}void* q=malloc(112);
+  if(!g_WebMode&&g_WebCount==0&&g_WebStage==0)return;
+  if(!CanRead(0x00971F94,4))return;uintptr_t dev=*(uintptr_t*)0x00971F94;if(!CanRead(dev,8))return;uintptr_t vt=*(uintptr_t*)dev;if(!CanRead(vt,0xC4))return;
+  int W=1024,H=768;uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);
   float cx=0,cy=20,cz=0,fx=0,fy=0,fz=1;
   if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);cx=*(float*)(po+48);cy=*(float*)(po+52);cz=*(float*)(po+56);}}}}
   float hx=0,hy=0,hz=0;bool hasH=false;uintptr_t hero=GetHero();
   if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+1.1f;hz=*(float*)(hpo+0x38);hasH=true;}}
-  if(g_WebMode&&!g_Menu){void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;uint32_t cc=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;for(int k=0;k<2;++k){memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;*(float*)((uintptr_t)q+0x50)=0.01f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;float x0=(k==0)?(W*0.5f-15.f):(W*0.5f-1.5f),y0=(k==0)?(H*0.5f-1.5f):(H*0.5f-15.f),x1=(k==0)?(W*0.5f+15.f):(W*0.5f+1.5f),y1=(k==0)?(H*0.5f+1.5f):(H*0.5f+15.f);*(f+0)=x0;*(f+1)=y0;*(u+4)=cc;*(f+5)=x1;*(f+6)=y0;*(u+9)=cc;*(f+10)=x0;*(f+11)=y1;*(u+14)=cc;*(f+15)=x1;*(f+16)=y1;*(u+19)=cc;((NglAddQuad_t)0x0077AFE0)(q);}}if(g_WebMode&&!g_Menu&&CanRead(0x00960E3C,4)&&CanRead(0x0096BB34,4)){
-    void* ef=(void*)0x00960E3C;void* of=(void*)0x0096BB34;
-    if(ef&&of){
-      Vec3G p1={cx+fx*1.5f,cy+fy*1.5f,cz+fz*1.5f},p2={cx+fx*240.f,cy+fy*240.f,cz+fz*240.f};float* hp=(float*)malloc(12);float* hn=(float*)malloc(12);
-      
+  if(g_WebMode&&!g_Menu){
+    uint32_t cc=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;
+    DrawRectD3D(dev,vt,W/2-16,H/2-2,W/2+16,H/2+2,cc,W,H);
+    DrawRectD3D(dev,vt,W/2-2,H/2-16,W/2+2,H/2+16,cc,W,H);
+    if(g_TrampIsect){
+      void* ef=(void*)0x00960E3C;void* of=(void*)0x0096BB34;
+      Vec3G p1={cx+fx*1.5f,cy+fy*1.5f,cz+fz*1.5f},p2={cx+fx*240.f,cy+fy*240.f,cz+fz*240.f};
+      float* hp=(float*)malloc(12);float* hn=(float*)malloc(12);
       g_InMyRay=true;bool ok=((FindIsect_t)(void*)g_TrampIsect)(p1,p2,ef,of,hp,hn,0,0,0,false);g_InMyRay=false;
-      if(g_WebStage==1&&hasH)RenderNglWebBeam3D(hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,0.12f,0xF080FF90u);
-      else if(ok&&hasH)RenderNglWebBeam3D(hx,hy,hz,*hp,*(hp+1),*(hp+2),cx,cy,cz,0.08f,0xB0FFFFFFu);
+      if(g_WebStage==1&&hasH)RenderNglWebBeam3D(hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,0.08f,0xFF60FF90u);
+      else if(ok&&hasH)RenderNglWebBeam3D(hx,hy,hz,*hp,*(hp+1),*(hp+2),cx,cy,cz,0.05f,0xFFD0E8FFu);
       bool trig=((GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0)||((GetAsyncKeyState(VK_MBUTTON)&0x8000)!=0)||((GetAsyncKeyState(0x54)&0x8000)!=0);
       if(trig&&!g_PrevLmb&&ok){
         if(g_WebStage==0){g_AncX=*hp;g_AncY=*(hp+1);g_AncZ=*(hp+2);g_WebStage=1;SetWindowTextA(g_LblCmd,"Anchor 1 attached! Aim 2nd wall...");}
         else{
           WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;
-          g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"3D Web attached! Walk / Crawl(F) / Jump(Space)");
+          g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"Solid Web attached! Walk / Crawl(F) / Jump(Space)");
         }
       }
       g_PrevLmb=trig;free(hp);free(hn);
     }
   }
   int lim=(g_WebCount<64)?g_WebCount:64;
-  for(int i=0;i<lim;++i){WebStrand* s=g_Webs+i;if(s->active)RenderNglWebBeam3D(s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,0.14f,0xFFFFFFFFu);}free(q);
+  for(int i=0;i<lim;++i){WebStrand* s=g_Webs+i;if(s->active)RenderNglWebBeam3D(s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,0.08f,0xFFFFFFFFu);}
 }
 void __stdcall OnAepsPostRender(){__try{RenderSnowInScene();UpdateNglWebs3D();}__except(1){}}__declspec(naked) void hkAepsDirect(){__asm{pushad}__asm{call OnAepsPostRender}__asm{popad}__asm{jmp dword ptr [g_TrampAeps]}}void EnsureAepsHook(){if(g_AepsHooked)return;DWORD op;g_TrampAeps=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(g_TrampAeps&&VirtualProtect((void*)0x004EA9F0,16,PAGE_EXECUTE_READWRITE,&op)){memcpy(g_TrampAeps,(void*)0x004EA9F0,9);*(g_TrampAeps+9)=0xE9;*(int32_t*)(g_TrampAeps+10)=(int32_t)(0x004EA9F9-(uintptr_t)(g_TrampAeps+14));*(uint8_t*)0x004EA9F0=0xE9;*(int32_t*)0x004EA9F1=(int32_t)((uintptr_t)hkAepsDirect-0x004EA9F5);*(uint8_t*)0x004EA9F5=0x90;*(uint8_t*)0x004EA9F6=0x90;*(uint8_t*)0x004EA9F7=0x90;*(uint8_t*)0x004EA9F8=0x90;VirtualProtect((void*)0x004EA9F0,16,op,&op);g_AepsHooked=true;}}
-void UpdateWorld(){ApplyTod();EnsureAepsHook();ApplyTod();uintptr_t hero=GetHero();if(g_CombatActive&&CanRead(hero,0x90)){static std::unordered_map<uintptr_t,float> s_hp;static int s_tk=0;static DWORD s_lastMs=0;if(hero!=g_PrevHeroPtr){g_PrevHeroPtr=hero;s_hp.clear();}DWORD nowMs=GetTickCount();if(nowMs-s_lastMs>=45){s_lastMs=nowMs;if((++s_tk%40)==1||s_hp.empty()){s_hp.clear();MEMORY_BASIC_INFORMATION m;for(uintptr_t a=0x00A00000;a<0x7FEE0000;a=(uintptr_t)m.BaseAddress+m.RegionSize){if(!VirtualQuery((void*)a,&m,sizeof(m)))break;if(m.State==MEM_COMMIT&&m.Type==MEM_PRIVATE&&m.Protect==PAGE_READWRITE){uintptr_t b=(uintptr_t)m.BaseAddress,e=b+m.RegionSize-16;for(uintptr_t p=b;p<e;p+=4){float cur=*(float*)p,mn=*(float*)(p+4),mxv=*(float*)(p+8);if(mn==0.f&&cur>=25.f&&cur<=mxv&&(mxv==100.f||mxv==200.f))s_hp[p]=cur;}}}}if(g_EnemyDmg>1.01f){for(auto it=s_hp.begin();it!=s_hp.end();){if(IsBadWritePtr((void*)it->first,4)){it=s_hp.erase(it);continue;}float nh=*(float*)it->first,oh=it->second;if(oh-nh>=2.0f&&nh>=-50.f&&oh-nh<90.f){float adj=fmaxf(0.f,oh-(oh-nh)*g_EnemyDmg);*(float*)it->first=adj;it->second=adj;}else if(nh>oh&&nh<=200.f)it->second=nh;++it;}}}uintptr_t phys=*(uintptr_t*)(hero+0x6C);if(g_SpideySpeed>1.01f&&CanRead(phys,0x180)){uint32_t pf=*(uint32_t*)(phys+0x0C);if(pf&0x80000){uintptr_t bp=*(uintptr_t*)(phys+0x178);if(CanRead(bp,0x10)){uintptr_t* rbs=*(uintptr_t**)(bp+0x08);if(CanRead((uintptr_t)rbs,40)){for(int i=0;i<10;++i){uintptr_t rb=*(rbs+i);if(CanWrite(rb,0xE0)){float vx=*(float*)(rb+0xD0),vz=*(float*)(rb+0xD8);float v2=vx*vx+vz*vz;if(v2>2.f&&v2<2500.f){float b=1.f+(g_SpideySpeed-1.f)*0.035f;*(float*)(rb+0xD0)=vx*b;*(float*)(rb+0xD8)=vz*b;}}}}}}}}if(!CanRead(g_StormActor,0x80)||*(uint32_t*)(g_StormActor+0x10)!=0x96478E0A){g_StormActor=FindStormByHash();g_HasStormPrev=false;}if(CanRead(g_StormActor,0x80)){uintptr_t po=*(uintptr_t*)(g_StormActor+0x14);if(CanRead(po,0x40)){float x=*(float*)(po+0x30),y=*(float*)(po+0x34),z=*(float*)(po+0x38);if(g_HasStormPrev){float dx=x-g_PrevStormX,dy=y-g_PrevStormY,dz=z-g_PrevStormZ;float step=sqrtf(dx*dx+dy*dy+dz*dz);g_StormRealSpd=step*60.f;if(g_TorchBoost&&g_TorchSpeed>1.01f&&step>0.02f&&step<2.5f){float m=(g_TorchSpeed-1.f)*0.25f;float* pos=(float*)malloc(12);*pos=x+dx*m;*(pos+1)=y+dy*m;*(pos+2)=z+dz*m;fnTeleport(g_StormActor,pos);g_StormVecSpd=step*(1.f+m)*60.f;free(pos);}else g_StormVecSpd=g_StormRealSpd;}g_PrevStormX=x;g_PrevStormY=y;g_PrevStormZ=z;g_HasStormPrev=true;}}else{g_HasStormPrev=false;g_StormRealSpd=0;g_StormVecSpd=0;}}
+void EnsureIsectHook(){if(g_TrampIsect)return;DWORD op;g_TrampIsect=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(g_TrampIsect&&VirtualProtect((void*)0x005C4DD0,8,PAGE_EXECUTE_READWRITE,&op)){memcpy(g_TrampIsect,(void*)0x005C4DD0,6);*(g_TrampIsect+6)=0xE9;*(int32_t*)(g_TrampIsect+7)=(int32_t)(0x005C4DD6-(uintptr_t)(g_TrampIsect+11));*(uint8_t*)0x005C4DD0=0xE9;*(int32_t*)0x005C4DD1=(int32_t)((uintptr_t)hkFindIntersection-0x005C4DD5);*(uint8_t*)0x005C4DD5=0x90;VirtualProtect((void*)0x005C4DD0,8,op,&op);}}void UpdateWorld(){ApplyTod();EnsureAepsHook();EnsureIsectHook();ApplyTod();uintptr_t hero=GetHero();if(g_CombatActive&&CanRead(hero,0x90)){static std::unordered_map<uintptr_t,float> s_hp;static int s_tk=0;static DWORD s_lastMs=0;if(hero!=g_PrevHeroPtr){g_PrevHeroPtr=hero;s_hp.clear();}DWORD nowMs=GetTickCount();if(nowMs-s_lastMs>=45){s_lastMs=nowMs;if((++s_tk%40)==1||s_hp.empty()){s_hp.clear();MEMORY_BASIC_INFORMATION m;for(uintptr_t a=0x00A00000;a<0x7FEE0000;a=(uintptr_t)m.BaseAddress+m.RegionSize){if(!VirtualQuery((void*)a,&m,sizeof(m)))break;if(m.State==MEM_COMMIT&&m.Type==MEM_PRIVATE&&m.Protect==PAGE_READWRITE){uintptr_t b=(uintptr_t)m.BaseAddress,e=b+m.RegionSize-16;for(uintptr_t p=b;p<e;p+=4){float cur=*(float*)p,mn=*(float*)(p+4),mxv=*(float*)(p+8);if(mn==0.f&&cur>=25.f&&cur<=mxv&&(mxv==100.f||mxv==200.f))s_hp[p]=cur;}}}}if(g_EnemyDmg>1.01f){for(auto it=s_hp.begin();it!=s_hp.end();){if(IsBadWritePtr((void*)it->first,4)){it=s_hp.erase(it);continue;}float nh=*(float*)it->first,oh=it->second;if(oh-nh>=2.0f&&nh>=-50.f&&oh-nh<90.f){float adj=fmaxf(0.f,oh-(oh-nh)*g_EnemyDmg);*(float*)it->first=adj;it->second=adj;}else if(nh>oh&&nh<=200.f)it->second=nh;++it;}}}uintptr_t phys=*(uintptr_t*)(hero+0x6C);if(g_SpideySpeed>1.01f&&CanRead(phys,0x180)){uint32_t pf=*(uint32_t*)(phys+0x0C);if(pf&0x80000){uintptr_t bp=*(uintptr_t*)(phys+0x178);if(CanRead(bp,0x10)){uintptr_t* rbs=*(uintptr_t**)(bp+0x08);if(CanRead((uintptr_t)rbs,40)){for(int i=0;i<10;++i){uintptr_t rb=*(rbs+i);if(CanWrite(rb,0xE0)){float vx=*(float*)(rb+0xD0),vz=*(float*)(rb+0xD8);float v2=vx*vx+vz*vz;if(v2>2.f&&v2<2500.f){float b=1.f+(g_SpideySpeed-1.f)*0.035f;*(float*)(rb+0xD0)=vx*b;*(float*)(rb+0xD8)=vz*b;}}}}}}}}if(!CanRead(g_StormActor,0x80)||*(uint32_t*)(g_StormActor+0x10)!=0x96478E0A){g_StormActor=FindStormByHash();g_HasStormPrev=false;}if(CanRead(g_StormActor,0x80)){uintptr_t po=*(uintptr_t*)(g_StormActor+0x14);if(CanRead(po,0x40)){float x=*(float*)(po+0x30),y=*(float*)(po+0x34),z=*(float*)(po+0x38);if(g_HasStormPrev){float dx=x-g_PrevStormX,dy=y-g_PrevStormY,dz=z-g_PrevStormZ;float step=sqrtf(dx*dx+dy*dy+dz*dz);g_StormRealSpd=step*60.f;if(g_TorchBoost&&g_TorchSpeed>1.01f&&step>0.02f&&step<2.5f){float m=(g_TorchSpeed-1.f)*0.25f;float* pos=(float*)malloc(12);*pos=x+dx*m;*(pos+1)=y+dy*m;*(pos+2)=z+dz*m;fnTeleport(g_StormActor,pos);g_StormVecSpd=step*(1.f+m)*60.f;free(pos);}else g_StormVecSpd=g_StormRealSpd;}g_PrevStormX=x;g_PrevStormY=y;g_PrevStormZ=z;g_HasStormPrev=true;}}else{g_HasStormPrev=false;g_StormRealSpd=0;g_StormVecSpd=0;}}
 void __stdcall RunTick(){__try{UpdateCam();UpdateWorld();}__except(1){}}
 __declspec(naked) void hkHandleStates(){__asm{pushad}__asm{call RunTick}__asm{popad}__asm{jmp dword ptr [g_TrampTick]}}
 void __fastcall hkAiFrameAdvance(uintptr_t aiCore,void*,float dt){__try{if(g_CombatActive&&g_Aggro>1.01f&&CanRead(aiCore+0x64,4)){uintptr_t ow=*(uintptr_t*)(aiCore+0x64);if(ow!=0&&ow!=GetHero())dt*=g_Aggro;}}__except(1){}((void(__thiscall*)(uintptr_t,float))0x006B48A0)(aiCore,dt);}void InstallHooks(){if(g_HooksInstalled)return;DWORD op;if(VirtualProtect((void*)0x006B4B1A,8,PAGE_EXECUTE_READWRITE,&op)){*(int32_t*)0x006B4B1B=(int32_t)((uintptr_t)hkAiFrameAdvance-0x006B4B1F);VirtualProtect((void*)0x006B4B1A,8,op,&op);}if(VirtualProtect((void*)0x006B4C7A,8,PAGE_EXECUTE_READWRITE,&op)){*(int32_t*)0x006B4C7B=(int32_t)((uintptr_t)hkAiFrameAdvance-0x006B4C7F);VirtualProtect((void*)0x006B4C7A,8,op,&op);}if(VirtualProtect((void*)0x006B4B1A,8,PAGE_EXECUTE_READWRITE,&op)){*(int32_t*)0x006B4B1B=(int32_t)((uintptr_t)hkAiFrameAdvance-0x006B4B1F);VirtualProtect((void*)0x006B4B1A,8,op,&op);}if(VirtualProtect((void*)0x006B4C7A,8,PAGE_EXECUTE_READWRITE,&op)){*(int32_t*)0x006B4C7B=(int32_t)((uintptr_t)hkAiFrameAdvance-0x006B4C7F);VirtualProtect((void*)0x006B4C7A,8,op,&op);}g_TrampTick=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(g_TrampTick&&VirtualProtect((void*)0x0055D510,8,PAGE_EXECUTE_READWRITE,&op)){memcpy(g_TrampTick,(void*)0x0055D510,6);*(g_TrampTick+6)=0xE9;*(int32_t*)(g_TrampTick+7)=(int32_t)(0x0055D516-(uintptr_t)(g_TrampTick+11));*(uint8_t*)0x0055D510=0xE9;*(int32_t*)0x0055D511=(int32_t)((uintptr_t)hkHandleStates-0x0055D515);*(uint8_t*)0x0055D515=0x90;VirtualProtect((void*)0x0055D510,8,op,&op);}g_TrampIsect=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(g_TrampIsect&&VirtualProtect((void*)0x005C4DD0,8,PAGE_EXECUTE_READWRITE,&op)){memcpy(g_TrampIsect,(void*)0x005C4DD0,6);*(g_TrampIsect+6)=0xE9;*(int32_t*)(g_TrampIsect+7)=(int32_t)(0x005C4DD6-(uintptr_t)(g_TrampIsect+11));*(uint8_t*)0x005C4DD0=0xE9;*(int32_t*)0x005C4DD1=(int32_t)((uintptr_t)hkFindIntersection-0x005C4DD5);*(uint8_t*)0x005C4DD5=0x90;VirtualProtect((void*)0x005C4DD0,8,op,&op);}g_HooksInstalled=true;}
