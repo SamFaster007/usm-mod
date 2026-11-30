@@ -59,28 +59,29 @@ void UpdateAndRenderWebs(){
   if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+1.1f;hz=*(float*)(hpo+0x38);hasH=true;}}
   void* q=malloc(112);float fov=(float)W*0.85f;
   if(g_WebMode&&!g_Menu){
-    AddRoundFlake(q,W*0.5f,H*0.5f,4.5f,4.5f,0xFFFFFFFFu,0x8080E0FFu);
-    bool lmb=(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;
-    if(lmb&&!g_PrevLmb&&CanRead(0x00960058,4)&&CanRead(0x00960064,4)){
-      void* ef=*(void**)0x00960058;void* of=*(void**)0x00960064;
+    uint32_t cDot=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;
+    AddRoundFlake(q,W*0.5f,H*0.5f,6.5f,6.5f,cDot,0x9040C0FFu);
+    bool trig=((GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0)||((GetAsyncKeyState(VK_MBUTTON)&0x8000)!=0)||((GetAsyncKeyState(0x54)&0x8000)!=0);
+    if(trig&&!g_PrevLmb&&CanRead(0x00960054,4)&&CanRead(0x00960064,4)){
+      void* ef=*(void**)0x00960054;void* of=*(void**)0x00960064;
       if(ef&&of){
         float* p1=(float*)malloc(12);float* p2=(float*)malloc(12);float* hp=(float*)malloc(12);float* hn=(float*)malloc(12);
-        *p1=cx+fx*2.5f;*(p1+1)=cy+fy*2.5f;*(p1+2)=cz+fz*2.5f;
-        *p2=cx+fx*180.f;*(p2+1)=cy+fy*180.f;*(p2+2)=cz+fz*180.f;
+        *p1=cx+fx*1.5f;*(p1+1)=cy+fy*1.5f;*(p1+2)=cz+fz*1.5f;
+        *p2=cx+fx*220.f;*(p2+1)=cy+fy*220.f;*(p2+2)=cz+fz*220.f;
         if(fnFindIsect(p1,p2,ef,of,hp,hn,0,0,0,false)){
-          if(g_WebStage==0){g_AncX=*hp;g_AncY=*(hp+1);g_AncZ=*(hp+2);g_WebStage=1;}
-          else{WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;g_WebCount++;g_WebStage=0;}
+          if(g_WebStage==0){g_AncX=*hp;g_AncY=*(hp+1);g_AncZ=*(hp+2);g_WebStage=1;SetWindowTextA(g_LblCmd,"Anchor 1 attached! Aim 2nd wall...");}
+          else{WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"Web stretched between buildings!");}
         }
         free(p1);free(p2);free(hp);free(hn);
       }
     }
-    g_PrevLmb=lmb;
+    g_PrevLmb=trig;
   }
-  if(g_WebStage==1&&hasH)DrawLine3D(q,hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,2.0f);
+  if(g_WebStage==1&&hasH)DrawLine3D(q,hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,2.6f);
   int lim=(g_WebCount<64)?g_WebCount:64;
   for(int i=0;i<lim;++i){
     WebStrand* s=g_Webs+i;if(!s->active)continue;
-    DrawLine3D(q,s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,2.4f);
+    DrawLine3D(q,s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,3.0f);
     if(hasH){
       float abx=s->x2-s->x1,aby=s->y2-s->y1,abz=s->z2-s->z1,ab2=abx*abx+aby*aby+abz*abz;
       if(ab2>0.1f){
@@ -88,11 +89,11 @@ void UpdateAndRenderWebs(){
         if(t>=0.f&&t<=1.f){
           float px=s->x1+abx*t,py=s->y1+aby*t,pz=s->z1+abz*t;
           float d2=(hx-px)*(hx-px)+(hy-py)*(hy-py)+(hz-pz)*(hz-pz);
-          if(d2<3.2f){
+          if(d2<3.5f){
             uintptr_t phys=*(uintptr_t*)(hero+0x6C);
             if(CanWrite(phys,0x30)){
               float vy=*(float*)(phys+0x24);
-              if(vy<2.0f)*(float*)(phys+0x24)=(GetAsyncKeyState(VK_SPACE)&0x8000)?18.0f:9.5f;
+              if(vy<2.0f)*(float*)(phys+0x24)=(GetAsyncKeyState(VK_SPACE)&0x8000)?18.5f:10.0f;
             }
           }
         }
