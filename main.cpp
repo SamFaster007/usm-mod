@@ -53,28 +53,29 @@ bool __cdecl hkFindIntersection(Vec3G p1,Vec3G p2,void* a3,void* a4,float* pt,fl
     float d2=DistSegSq(p1.x,p1.y,p1.z,p2.x,p2.y,p2.z,s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz);
     if(d2<0.22f){float rd2=(cx-p1.x)*(cx-p1.x)+(cy-p1.y)*(cy-p1.y)+(cz-p1.z)*(cz-p1.z);if(rd2<maxD2){maxD2=rd2;bx=cx;by=cy;bz=cz;webHit=true;}}
   }
-  if(webHit){*pt=bx;*(pt+1)=by;*(pt+2)=bz;if(CanWrite((uintptr_t)nm,12)){*nm=0.f;*(nm+1)=1.f;*(nm+2)=0.f;}return true;}
+  if(webHit){*pt=bx;*(pt+1)=by;*(pt+2)=bz;if(CanWrite((uintptr_t)nm,12)){*nm=0.f;*(nm+1)=1.f;*(nm+2)=0.f;}if(a7&&CanWrite((uintptr_t)a7,4))*a7=(void*)GetHero();if(a8&&CanWrite((uintptr_t)a8,4))*a8=0;if(a9&&CanWrite((uintptr_t)a9,4))*a9=0;return true;}
   return hit;
 }
-struct Vec4G{float x,y,z,w;};
-typedef Vec4G*(__cdecl*NglProj_t)(Vec4G*,Vec4G);
-static NglProj_t fnNglProj=(NglProj_t)0x0076BAA0;
 void RenderNglWebBeam3D(float x1,float y1,float z1,float x2,float y2,float z2,float cx,float cy,float cz,float thick,uint32_t col){
-  (void)cx;(void)cy;(void)cz;
-  Vec4G pA={x1,y1,z1,1.f},oA={0,0,0,0},pB={x2,y2,z2,1.f},oB={0,0,0,0};
-  fnNglProj(&oA,pA);fnNglProj(&oB,pB);
-  if(oA.z<=0.0005f||oA.z>=0.9999f||oB.z<=0.0005f||oB.z>=0.9999f)return;
-  float vx=oB.x-oA.x,vy=oB.y-oA.y,ln=sqrtf(vx*vx+vy*vy);if(ln<0.5f)return;
-  Vec4G pA2={x1,y1+thick,z1,1.f},oA2={0,0,0,0},pB2={x2,y2+thick,z2,1.f},oB2={0,0,0,0};
-  fnNglProj(&oA2,pA2);fnNglProj(&oB2,pB2);
-  float r1=fmaxf(1.2f,fminf(12.f,fabsf(oA2.y-oA.y)));
-  float r2=fmaxf(1.2f,fminf(12.f,fabsf(oB2.y-oB.y)));
+  float rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;int W=1024,H=768;
+  if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}
+  if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){rx=*(float*)(po+0);ry=*(float*)(po+4);rz=*(float*)(po+8);ux=*(float*)(po+16);uy=*(float*)(po+20);uz=*(float*)(po+24);fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);}}}}
+  float dx1=x1-cx,dy1=y1-cy,dz1=z1-cz,vz1=dx1*fx+dy1*fy+dz1*fz;
+  float dx2=x2-cx,dy2=y2-cy,dz2=z2-cz,vz2=dx2*fx+dy2*fy+dz2*fz;
+  if(vz1<0.5f&&vz2<0.5f)return;
+  if(vz1<0.5f){float t=(0.5f-vz1)/(vz2-vz1);dx1+=t*(dx2-dx1);dy1+=t*(dy2-dy1);dz1+=t*(dz2-dz1);vz1=0.5f;}
+  if(vz2<0.5f){float t=(0.5f-vz2)/(vz1-vz2);dx2+=t*(dx1-dx2);dy2+=t*(dy1-dy2);dz2+=t*(dz1-dz2);vz2=0.5f;}
+  float fov=(float)W*0.652f;
+  float sx1=W*0.5f+((dx1*rx+dy1*ry+dz1*rz)/vz1)*fov,sy1=H*0.5f-((dx1*ux+dy1*uy+dz1*uz)/vz1)*fov;
+  float sx2=W*0.5f+((dx2*rx+dy2*ry+dz2*rz)/vz2)*fov,sy2=H*0.5f-((dx2*ux+dy2*uy+dz2*uz)/vz2)*fov;
+  float vx=sx2-sx1,vy=sy2-sy1,ln=sqrtf(vx*vx+vy*vy);if(ln<0.5f)return;
+  float r1=fmaxf(1.5f,fminf(12.f,(thick/vz1)*fov)),r2=fmaxf(1.5f,fminf(12.f,(thick/vz2)*fov));
   float nx1=(-vy/ln)*r1,ny1=(vx/ln)*r1,nx2=(-vy/ln)*r2,ny2=(vx/ln)*r2;
   void* q=malloc(112);memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;
   void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;
-  *(float*)((uintptr_t)q+0x50)=(oA.z+oB.z)*0.5f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
-  *(f+0)=oA.x-nx1;*(f+1)=oA.y-ny1;*(u+4)=col;*(f+5)=oA.x+nx1;*(f+6)=oA.y+ny1;*(u+9)=col;
-  *(f+10)=oB.x-nx2;*(f+11)=oB.y-ny2;*(u+14)=col;*(f+15)=oB.x+nx2;*(f+16)=oB.y+ny2;*(u+19)=col;
+  *(float*)((uintptr_t)q+0x50)=0.02f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
+  *(f+0)=sx1-nx1;*(f+1)=sy1-ny1;*(u+4)=col;*(f+5)=sx1+nx1;*(f+6)=sy1+ny1;*(u+9)=col;
+  *(f+10)=sx2-nx2;*(f+11)=sy2-ny2;*(u+14)=col;*(f+15)=sx2+nx2;*(f+16)=sy2+ny2;*(u+19)=col;
   ((NglAddQuad_t)0x0077AFE0)(q);free(q);
 }
 void UpdateNglWebs3D(){
@@ -84,9 +85,9 @@ void UpdateNglWebs3D(){
   if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);cx=*(float*)(po+48);cy=*(float*)(po+52);cz=*(float*)(po+56);}}}}
   float hx=0,hy=0,hz=0;bool hasH=false;uintptr_t hero=GetHero();
   if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+1.1f;hz=*(float*)(hpo+0x38);hasH=true;}}
-  if(g_WebMode&&!g_Menu){void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;uint32_t cc=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;for(int k=0;k<2;++k){memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;*(float*)((uintptr_t)q+0x50)=0.0f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;float x0=(k==0)?(W*0.5f-15.f):(W*0.5f-1.5f),y0=(k==0)?(H*0.5f-1.5f):(H*0.5f-15.f),x1=(k==0)?(W*0.5f+15.f):(W*0.5f+1.5f),y1=(k==0)?(H*0.5f+1.5f):(H*0.5f+15.f);*(f+0)=x0;*(f+1)=y0;*(u+4)=cc;*(f+5)=x1;*(f+6)=y0;*(u+9)=cc;*(f+10)=x0;*(f+11)=y1;*(u+14)=cc;*(f+15)=x1;*(f+16)=y1;*(u+19)=cc;((NglAddQuad_t)0x0077AFE0)(q);}}if(g_WebMode&&!g_Menu&&CanRead(0x00960054,4)&&CanRead(0x00960064,4)){
-    void* ef=*(void**)0x00960054;void* of=*(void**)0x00960064;
-    if(!ef)ef=(void*)0x00960050;if(ef&&of){
+  if(g_WebMode&&!g_Menu){void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;uint32_t cc=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;for(int k=0;k<2;++k){memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;*(float*)((uintptr_t)q+0x50)=0.01f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;float x0=(k==0)?(W*0.5f-15.f):(W*0.5f-1.5f),y0=(k==0)?(H*0.5f-1.5f):(H*0.5f-15.f),x1=(k==0)?(W*0.5f+15.f):(W*0.5f+1.5f),y1=(k==0)?(H*0.5f+1.5f):(H*0.5f+15.f);*(f+0)=x0;*(f+1)=y0;*(u+4)=cc;*(f+5)=x1;*(f+6)=y0;*(u+9)=cc;*(f+10)=x0;*(f+11)=y1;*(u+14)=cc;*(f+15)=x1;*(f+16)=y1;*(u+19)=cc;((NglAddQuad_t)0x0077AFE0)(q);}}if(g_WebMode&&!g_Menu&&CanRead(0x00960054,4)&&CanRead(0x00960064,4)){
+    void* ef=(void*)0x00960054;void* of=(void*)0x00960064;
+    if(ef&&of){
       Vec3G p1={cx+fx*1.5f,cy+fy*1.5f,cz+fz*1.5f},p2={cx+fx*240.f,cy+fy*240.f,cz+fz*240.f};float* hp=(float*)malloc(12);float* hn=(float*)malloc(12);
       
       g_InMyRay=true;bool ok=((FindIsect_t)(void*)g_TrampIsect)(p1,p2,ef,of,hp,hn,0,0,0,false);g_InMyRay=false;
