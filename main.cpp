@@ -56,28 +56,26 @@ bool __cdecl hkFindIntersection(const float* p1,const float* p2,void* a3,void* a
   if(webHit){*pt=bx;*(pt+1)=by;*(pt+2)=bz;if(CanWrite((uintptr_t)nm,12)){*nm=0.f;*(nm+1)=1.f;*(nm+2)=0.f;}return true;}
   return hit;
 }
+struct Vec4G{float x,y,z,w;};
+typedef Vec4G*(__cdecl*NglProj_t)(Vec4G*,Vec4G);
+static NglProj_t fnNglProj=(NglProj_t)0x0076BAA0;
 void RenderNglWebBeam3D(float x1,float y1,float z1,float x2,float y2,float z2,float cx,float cy,float cz,float thick,uint32_t col){
-  float dx=x2-x1,dy=y2-y1,dz=z2-z1,ln=sqrtf(dx*dx+dy*dy+dz*dz);if(ln<0.05f)return;
-  float mx=(x1+x2)*0.5f-cx,my=(y1+y2)*0.5f-cy,mz=(z1+z2)*0.5f-cz;
-  float sx=my*dz-mz*dy,sy=mz*dx-mx*dz,sz=mx*dy-my*dx,sl=sqrtf(sx*sx+sy*sy+sz*sz);
-  if(sl<1e-4f){sx=0.f;sy=1.f;sz=0.f;sl=1.f;}
-  float hw=(thick*0.5f)/sl;sx*=hw;sy*=hw;sz*=hw;
-  if(!((bool(__cdecl*)(uint32_t))0x00578420)(1u))return;
-  uintptr_t sec=((uintptr_t(__cdecl*)(void*,int,int,int,void*,int,bool))0x00507920)(0,4,1,0,0,5,true);
-  if(!CanRead(sec,0x48))return;
-  uintptr_t vb=*(uintptr_t*)(sec+0x3C);
-  if(CanRead(vb,8)){
-    uintptr_t vvt=*(uintptr_t*)vb;
-    float* ptr=0;
-    if(((int(__stdcall*)(uintptr_t,uint32_t,uint32_t,void**,uint32_t))(*(uintptr_t*)(vvt+0x2C)))(vb,0,96,(void**)&ptr,0)>=0&&ptr){
-      *(ptr+0)=x1-sx;*(ptr+1)=y1-sy;*(ptr+2)=z1-sz;*(uint32_t*)(ptr+3)=col;*(ptr+4)=0.f;*(ptr+5)=0.f;
-      *(ptr+6)=x1+sx;*(ptr+7)=y1+sy;*(ptr+8)=z1+sz;*(uint32_t*)(ptr+9)=col;*(ptr+10)=1.f;*(ptr+11)=0.f;
-      *(ptr+12)=x2-sx;*(ptr+13)=y2-sy;*(ptr+14)=z2-sz;*(uint32_t*)(ptr+15)=col;*(ptr+16)=0.f;*(ptr+17)=1.f;
-      *(ptr+18)=x2+sx;*(ptr+19)=y2+sy;*(ptr+20)=z2+sz;*(uint32_t*)(ptr+21)=col;*(ptr+22)=1.f;*(ptr+23)=1.f;
-      ((int(__stdcall*)(uintptr_t))(*(uintptr_t*)(vvt+0x30)))(vb);
-    }
-  }
-  ((void(__cdecl*)())0x0057F3C0)();
+  (void)cx;(void)cy;(void)cz;
+  Vec4G pA={x1,y1,z1,1.f},oA={0,0,0,0},pB={x2,y2,z2,1.f},oB={0,0,0,0};
+  fnNglProj(&oA,pA);fnNglProj(&oB,pB);
+  if(oA.z<=0.0005f||oA.z>=0.9999f||oB.z<=0.0005f||oB.z>=0.9999f)return;
+  float vx=oB.x-oA.x,vy=oB.y-oA.y,ln=sqrtf(vx*vx+vy*vy);if(ln<0.5f)return;
+  Vec4G pA2={x1,y1+thick,z1,1.f},oA2={0,0,0,0},pB2={x2,y2+thick,z2,1.f},oB2={0,0,0,0};
+  fnNglProj(&oA2,pA2);fnNglProj(&oB2,pB2);
+  float r1=fmaxf(1.2f,fminf(12.f,fabsf(oA2.y-oA.y)));
+  float r2=fmaxf(1.2f,fminf(12.f,fabsf(oB2.y-oB.y)));
+  float nx1=(-vy/ln)*r1,ny1=(vx/ln)*r1,nx2=(-vy/ln)*r2,ny2=(vx/ln)*r2;
+  void* q=malloc(112);memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;
+  void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;
+  *(float*)((uintptr_t)q+0x50)=(oA.z+oB.z)*0.5f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
+  *(f+0)=oA.x-nx1;*(f+1)=oA.y-ny1;*(u+4)=col;*(f+5)=oA.x+nx1;*(f+6)=oA.y+ny1;*(u+9)=col;
+  *(f+10)=oB.x-nx2;*(f+11)=oB.y-ny2;*(u+14)=col;*(f+15)=oB.x+nx2;*(f+16)=oB.y+ny2;*(u+19)=col;
+  ((NglAddQuad_t)0x0077AFE0)(q);free(q);
 }
 void UpdateNglWebs3D(){
   if(!g_Webs)g_Webs=(WebStrand*)calloc(64,sizeof(WebStrand));
@@ -93,13 +91,13 @@ void UpdateNglWebs3D(){
       *p1=cx+fx*1.5f;*(p1+1)=cy+fy*1.5f;*(p1+2)=cz+fz*1.5f;*p2=cx+fx*240.f;*(p2+1)=cy+fy*240.f;*(p2+2)=cz+fz*240.f;
       g_InMyRay=true;bool ok=((FindIsect_t)(void*)g_TrampIsect)(p1,p2,ef,of,hp,hn,0,0,0,false);g_InMyRay=false;
       if(g_WebStage==1&&hasH)RenderNglWebBeam3D(hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,0.12f,0xF080FF90u);
-      else if(ok&&hasH)RenderNglWebBeam3D(hx,hy,hz,*hp,*(hp+1),*(hp+2),cx,cy,cz,0.06f,0x90FFFFFFu);
+      else if(ok&&hasH)RenderNglWebBeam3D(hx,hy,hz,*hp,*(hp+1),*(hp+2),cx,cy,cz,0.08f,0xB0FFFFFFu);
       bool trig=((GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0)||((GetAsyncKeyState(VK_MBUTTON)&0x8000)!=0)||((GetAsyncKeyState(0x54)&0x8000)!=0);
       if(trig&&!g_PrevLmb&&ok){
         if(g_WebStage==0){g_AncX=*hp;g_AncY=*(hp+1);g_AncZ=*(hp+2);g_WebStage=1;SetWindowTextA(g_LblCmd,"Anchor 1 attached! Aim 2nd wall...");}
         else{
           WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;
-          g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"3D NGL Web attached! Walk/Crawl(F)/Jump(Space)");
+          g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"3D Web attached! Walk / Crawl(F) / Jump(Space)");
         }
       }
       g_PrevLmb=trig;free(p1);free(p2);free(hp);free(hn);
