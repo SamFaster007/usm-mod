@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cmath>
 #pragma comment(lib,"comctl32.lib")
+#pragma comment(lib,"gdi32.lib")
 static float g_SpideySpeed=1.35f,g_TorchSpeed=1.65f,g_EnemyDmg=3.5f,g_Aggro=1.54f;
 static int g_LockTod=-1;static DWORD g_LastTodMs=0;static int g_Weather=0;static float g_Wind=1.0f;static bool g_Lightning=true,g_Puddles=true;static DWORD g_NextBoltMs=0,g_BoltEndMs=0;static int g_BoltX=512;struct Drop3D{float x,y,z,vx,vy,vz,sz;int kind;};static Drop3D* g_Drops=0;static bool g_DropsInit=false;static HWND g_Ovl=0;static bool g_Menu=false,g_FreeCam=false,g_PrevCam=false,g_TorchBoost=false,g_CombatActive=false,g_HooksInstalled=false;
 static HWND g_Panel=0,g_Lbl0=0,g_Lbl1=0,g_Lbl2=0,g_Lbl3=0,g_LblTarget=0,g_Trk0=0,g_Trk1=0,g_Trk2=0,g_Trk3=0,g_ChkTorch=0,g_ChkCam=0,g_ChkCombat=0,g_BtnDay=0,g_BtnNight=0,g_BtnAuto=0,g_BtnWClear=0,g_BtnWRain=0,g_BtnWSnow=0,g_LblWind=0,g_TrkWind=0,g_ChkBolt=0,g_ChkPud=0,g_EdtCmd=0,g_BtnRun=0,g_LblCmd=0;
