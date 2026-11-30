@@ -31,23 +31,42 @@ typedef bool(__cdecl*FindIsect_t)(const float*,const float*,void*,void*,float*,f
 static FindIsect_t fnFindIsect=(FindIsect_t)0x005C4DD0;
 struct WebStrand{float x1,y1,z1,x2,y2,z2;bool active;};
 static WebStrand* g_Webs=0;static int g_WebCount=0,g_WebStage=0;static float g_AncX=0,g_AncY=0,g_AncZ=0;static bool g_PrevLmb=false;
-void DrawLine3D(void* q,float x1,float y1,float z1,float x2,float y2,float z2,float cx,float cy,float cz,float rx,float ry,float rz,float ux,float uy,float uz,float fx,float fy,float fz,int W,int H,float fov,float thick){
+void DrawWeb3D(void* q,float x1,float y1,float z1,float x2,float y2,float z2,float cx,float cy,float cz,float rx,float ry,float rz,float ux,float uy,float uz,float fx,float fy,float fz,int W,int H,float fov){
   float dx1=x1-cx,dy1=y1-cy,dz1=z1-cz,vz1=dx1*fx+dy1*fy+dz1*fz;
   float dx2=x2-cx,dy2=y2-cy,dz2=z2-cz,vz2=dx2*fx+dy2*fy+dz2*fz;
-  if(vz1<0.6f&&vz2<0.6f)return;
-  if(vz1<0.6f){float t=(0.6f-vz1)/(vz2-vz1);dx1+=t*(dx2-dx1);dy1+=t*(dy2-dy1);dz1+=t*(dz2-dz1);vz1=0.6f;}
-  if(vz2<0.6f){float t=(0.6f-vz2)/(vz1-vz2);dx2+=t*(dx1-dx2);dy2+=t*(dy1-dy2);dz2+=t*(dz1-dz2);vz2=0.6f;}
+  if(vz1<0.5f&&vz2<0.5f)return;
+  if(vz1<0.5f){float t=(0.5f-vz1)/(vz2-vz1);dx1+=t*(dx2-dx1);dy1+=t*(dy2-dy1);dz1+=t*(dz2-dz1);vz1=0.5f;}
+  if(vz2<0.5f){float t=(0.5f-vz2)/(vz1-vz2);dx2+=t*(dx1-dx2);dy2+=t*(dy1-dy2);dz2+=t*(dz1-dz2);vz2=0.5f;}
   float sx1=W*0.5f+((dx1*rx+dy1*ry+dz1*rz)/vz1)*fov,sy1=H*0.5f-((dx1*ux+dy1*uy+dz1*uz)/vz1)*fov;
   float sx2=W*0.5f+((dx2*rx+dy2*ry+dz2*rz)/vz2)*fov,sy2=H*0.5f-((dx2*ux+dy2*uy+dz2*uz)/vz2)*fov;
   float vx=sx2-sx1,vy=sy2-sy1,len=sqrtf(vx*vx+vy*vy);if(len<1.f)return;
-  float nx=(-vy/len)*thick,ny=(vx/len)*thick;
+  float r1=fmaxf(0.9f,fminf(7.5f,(0.032f/vz1)*fov)),r2=fmaxf(0.9f,fminf(7.5f,(0.032f/vz2)*fov));
+  float nx1=(-vy/len)*r1,ny1=(vx/len)*r1,nx2=(-vy/len)*r2,ny2=(vx/len)*r2;
   void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;
-  *(float*)((uintptr_t)q+0x50)=0.04f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
-  *(f+0)=sx1-nx;*(f+1)=sy1-ny;*(f+2)=0.f;*(f+3)=0.f;*(u+4)=0xF5FFFFFFu;
-  *(f+5)=sx1+nx;*(f+6)=sy1+ny;*(f+7)=1.f;*(f+8)=0.f;*(u+9)=0xF5FFFFFFu;
-  *(f+10)=sx2-nx;*(f+11)=sy2-ny;*(f+12)=0.f;*(f+13)=1.f;*(u+14)=0xF5FFFFFFu;
-  *(f+15)=sx2+nx;*(f+16)=sy2+ny;*(f+17)=1.f;*(f+18)=1.f;*(u+19)=0xF5FFFFFFu;
+  *(float*)((uintptr_t)q+0x50)=0.02f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
+  *(f+0)=sx1-nx1;*(f+1)=sy1-ny1;*(f+2)=0.f;*(f+3)=0.f;*(u+4)=0xFAFFFFFFu;
+  *(f+5)=sx1+nx1;*(f+6)=sy1+ny1;*(f+7)=1.f;*(f+8)=0.f;*(u+9)=0xFAFFFFFFu;
+  *(f+10)=sx2-nx2;*(f+11)=sy2-ny2;*(f+12)=0.f;*(f+13)=1.f;*(u+14)=0xFAFFFFFFu;
+  *(f+15)=sx2+nx2;*(f+16)=sy2+ny2;*(f+17)=1.f;*(f+18)=1.f;*(u+19)=0xFAFFFFFFu;
   ((NglAddQuad_t)0x0077AFE0)(q);
+  for(int k=1;k<=7;++k){
+    float ft=(float)k/8.f;float px=sx1+vx*ft,py=sy1+vy*ft,vz=vz1+(vz2-vz1)*ft;
+    float kr=fmaxf(1.4f,fminf(9.0f,(0.055f/vz)*fov));
+    AddRoundFlake(q,px,py,kr,kr*0.7f,0xFFFFFFFFu,0xB0DCE8FFu);
+  }
+}
+void DrawCrosshair(void* q,float mx,float my,uint32_t col){
+  void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;
+  for(int pass=0;pass<2;++pass){
+    memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;
+    *(float*)((uintptr_t)q+0x50)=0.0f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;
+    float x0=(pass==0)?(mx-14.f):(mx-1.5f),y0=(pass==0)?(my-1.5f):(my-14.f);
+    float x1=(pass==0)?(mx+14.f):(mx+1.5f),y1=(pass==0)?(my+1.5f):(my+14.f);
+    *(f+0)=x0;*(f+1)=y0;*(u+4)=col;*(f+5)=x1;*(f+6)=y0;*(u+9)=col;
+    *(f+10)=x0;*(f+11)=y1;*(u+14)=col;*(f+15)=x1;*(f+16)=y1;*(u+19)=col;
+    ((NglAddQuad_t)0x0077AFE0)(q);
+  }
+  AddRoundFlake(q,mx,my,3.5f,3.5f,col,0x80FFFFFFu);
 }
 void UpdateAndRenderWebs(){
   if(!g_Webs)g_Webs=(WebStrand*)calloc(64,sizeof(WebStrand));
@@ -55,45 +74,49 @@ void UpdateAndRenderWebs(){
   int W=1024,H=768;if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}
   float cx=0,cy=20,cz=0,rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;
   if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){rx=*(float*)(po+0);ry=*(float*)(po+4);rz=*(float*)(po+8);ux=*(float*)(po+16);uy=*(float*)(po+20);uz=*(float*)(po+24);fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);cx=*(float*)(po+48);cy=*(float*)(po+52);cz=*(float*)(po+56);}}}}
-  float hx=0,hy=0,hz=0;bool hasH=false;uintptr_t hero=GetHero();
-  if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+1.1f;hz=*(float*)(hpo+0x38);hasH=true;}}
-  void* q=malloc(112);float fov=(float)W*0.85f;
+  float hx=0,hy=0,hz=0;bool hasH=false;uintptr_t hero=GetHero();uintptr_t hpo=0;
+  if(CanRead(hero,0x74)){hpo=*(uintptr_t*)(hero+0x14);if(CanWrite(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34);hz=*(float*)(hpo+0x38);hasH=true;}}
+  void* q=malloc(112);float fov=(float)W*0.652f;
   if(g_WebMode&&!g_Menu){
-    uint32_t cDot=(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u;
-    AddRoundFlake(q,W*0.5f,H*0.5f,6.5f,6.5f,cDot,0x9040C0FFu);
+    DrawCrosshair(q,W*0.5f,H*0.5f,(g_WebStage==0)?0xFFFFFFFFu:0xFF40FF80u);
     bool trig=((GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0)||((GetAsyncKeyState(VK_MBUTTON)&0x8000)!=0)||((GetAsyncKeyState(0x54)&0x8000)!=0);
     if(trig&&!g_PrevLmb&&CanRead(0x00960054,4)&&CanRead(0x00960064,4)){
       void* ef=*(void**)0x00960054;void* of=*(void**)0x00960064;
       if(ef&&of){
         float* p1=(float*)malloc(12);float* p2=(float*)malloc(12);float* hp=(float*)malloc(12);float* hn=(float*)malloc(12);
         *p1=cx+fx*1.5f;*(p1+1)=cy+fy*1.5f;*(p1+2)=cz+fz*1.5f;
-        *p2=cx+fx*220.f;*(p2+1)=cy+fy*220.f;*(p2+2)=cz+fz*220.f;
+        *p2=cx+fx*240.f;*(p2+1)=cy+fy*240.f;*(p2+2)=cz+fz*240.f;
         if(fnFindIsect(p1,p2,ef,of,hp,hn,0,0,0,false)){
           if(g_WebStage==0){g_AncX=*hp;g_AncY=*(hp+1);g_AncZ=*(hp+2);g_WebStage=1;SetWindowTextA(g_LblCmd,"Anchor 1 attached! Aim 2nd wall...");}
-          else{WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"Web stretched between buildings!");}
+          else{WebStrand* s=g_Webs+(g_WebCount%64);s->x1=g_AncX;s->y1=g_AncY;s->z1=g_AncZ;s->x2=*hp;s->y2=*(hp+1);s->z2=*(hp+2);s->active=true;g_WebCount++;g_WebStage=0;SetWindowTextA(g_LblCmd,"Web attached! Walk on it or Space to jump.");}
         }
         free(p1);free(p2);free(hp);free(hn);
       }
     }
     g_PrevLmb=trig;
   }
-  if(g_WebStage==1&&hasH)DrawLine3D(q,hx,hy,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,2.6f);
+  if(g_WebStage==1&&hasH)DrawWeb3D(q,hx,hy+1.0f,hz,g_AncX,g_AncY,g_AncZ,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov);
   int lim=(g_WebCount<64)?g_WebCount:64;
   for(int i=0;i<lim;++i){
     WebStrand* s=g_Webs+i;if(!s->active)continue;
-    DrawLine3D(q,s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov,3.0f);
+    DrawWeb3D(q,s->x1,s->y1,s->z1,s->x2,s->y2,s->z2,cx,cy,cz,rx,ry,rz,ux,uy,uz,fx,fy,fz,W,H,fov);
     if(hasH){
       float abx=s->x2-s->x1,aby=s->y2-s->y1,abz=s->z2-s->z1,ab2=abx*abx+aby*aby+abz*abz;
       if(ab2>0.1f){
         float t=((hx-s->x1)*abx+(hy-s->y1)*aby+(hz-s->z1)*abz)/ab2;
         if(t>=0.f&&t<=1.f){
           float px=s->x1+abx*t,py=s->y1+aby*t,pz=s->z1+abz*t;
-          float d2=(hx-px)*(hx-px)+(hy-py)*(hy-py)+(hz-pz)*(hz-pz);
-          if(d2<3.5f){
+          float dx=hx-px,dz=hz-pz,dy=hy-py;
+          if((dx*dx+dz*dz)<1.5f&&dy>=-1.3f&&dy<=1.2f){
             uintptr_t phys=*(uintptr_t*)(hero+0x6C);
             if(CanWrite(phys,0x30)){
-              float vy=*(float*)(phys+0x24);
-              if(vy<2.0f)*(float*)(phys+0x24)=(GetAsyncKeyState(VK_SPACE)&0x8000)?18.5f:10.0f;
+              if((GetAsyncKeyState(VK_SPACE)&0x8000)!=0){
+                *(float*)(phys+0x24)=16.5f;
+              }else{
+                *(float*)(hpo+0x34)=py+0.05f;
+                if(*(float*)(phys+0x24)<0.f)*(float*)(phys+0x24)=0.f;
+                if((GetAsyncKeyState(0x46)&0x8000)!=0){*(float*)(phys+0x20)*=0.45f;*(float*)(phys+0x28)*=0.45f;}
+              }
             }
           }
         }
