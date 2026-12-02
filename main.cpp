@@ -98,7 +98,6 @@ void __stdcall OnBindTex(uintptr_t tex){
   auto it=g_TexCache.find(tex);
   if(it!=g_TexCache.end()&&it->second.hash!=nameHash){g_TexCache.erase(it);it=g_TexCache.end();}
   if(!g_WinterCity){
-    SetDxAmbient(0);
     if(it!=g_TexCache.end()&&it->second.origDx){
       uintptr_t cur=*(uintptr_t*)(tex+0x3C);
       if(cur==g_TexSnowRoad||cur==g_TexSnowRoof||cur==g_TexFrost)*(uintptr_t*)(tex+0x3C)=it->second.origDx;
@@ -108,23 +107,17 @@ void __stdcall OnBindTex(uintptr_t tex){
   }
   if(!g_TexSnowRoof||!g_TexFrost)return;
   uintptr_t cur=*(uintptr_t*)(tex+0x3C);
-  if(!cur)return;
+  if(!cur||cur==g_TexSnowRoof||cur==g_TexFrost)return;
   uint8_t cls=0;
   if(it!=g_TexCache.end()){cls=it->second.cls;}
   else{
-    cls=ClassifyCityTex((const char*)(tex+0x64));if(cls==0)cls=ClassifyCityTex((const char*)(tex+0x60));
+    cls=ClassifyCityTex((const char*)(tex+0x64));
+    if(cls==0)cls=ClassifyCityTex((const char*)(tex+0x60));
     CachedTexInfo info;info.origDx=cur;info.hash=nameHash;info.cls=cls;
     g_TexCache[tex]=info;
     if(cls==2||cls==3)AddRefDxTex((cls==2)?g_TexSnowRoof:g_TexFrost);
   }
-  if(cls==1){
-    SetDxAmbient(0x00DCE8FFu);
-  }else if(cls==4){
-    SetDxAmbient(0x007888A8u);
-  }else{
-    SetDxAmbient(0);
-  }
-  if((cls==2||cls==3)&&cur!=g_TexSnowRoof&&cur!=g_TexFrost){
+  if(cls==2||cls==3){
     uintptr_t target=(cls==2)?g_TexSnowRoof:g_TexFrost;
     if(it!=g_TexCache.end()&&it->second.origDx!=cur){it->second.origDx=cur;AddRefDxTex(target);}
     *(uintptr_t*)(tex+0x3C)=target;
