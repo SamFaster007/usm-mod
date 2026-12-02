@@ -85,21 +85,12 @@ uintptr_t MakeProcSnowTex(int mode){
   free(lr);return tex;
 }
 uint8_t ClassifyCityTex(const char* raw){
-  char s[40];int len=0;for(;len<36&&raw[len];++len){char ch=raw[len];if(ch>='A'&&ch<='Z')ch=(char)(ch+32);s[len]=ch;}s[len]=0;
+  char s[40];int len=0;for(;len<32&&raw[len];++len){char ch=raw[len];if(ch>='A'&&ch<='Z')ch=(char)(ch+32);s[len]=ch;}s[len]=0;
   if(len<3)return 0;
-  if(strstr(s,"win")||strstr(s,"glass")||strstr(s,"door")||strstr(s,"sign")||strstr(s,"bill")||strstr(s,"ad_")||strstr(s,"spidey")||strstr(s,"venom")||strstr(s,"ped")||strstr(s,"car")||strstr(s,"veh")||strstr(s,"hud")||strstr(s,"font")||strstr(s,"icon")||strstr(s,"sky")||strstr(s,"fire")||strstr(s,"web")||strstr(s,"face")||strstr(s,"body")||strstr(s,"eye")||strstr(s,"hit"))return 0;
-  if(strstr(s,"road")||strstr(s,"street")||strstr(s,"asphalt")||strstr(s,"hwy")||strstr(s,"avenue")||strstr(s,"lane"))return 1;
-  if(strstr(s,"rf_")||strstr(s,"roof")||strstr(s,"sidewalk")||strstr(s,"walk")||strstr(s,"wlk")||strstr(s,"grass")||strstr(s,"park")||strstr(s,"ground")||strstr(s,"dirt")||strstr(s,"plaza")||strstr(s,"concrete")||strstr(s,"conctop")||strstr(s,"ledge")||strstr(s,"pave")||strstr(s,"cross")||strstr(s,"inttrn"))return 2;
-  if(strstr(s,"tree")||strstr(s,"leaf")||strstr(s,"bush")||strstr(s,"hedge")||strstr(s,"fence")||strstr(s,"rail")||strstr(s,"pole")||strstr(s,"lamp"))return 3;
-  if(strstr(s,"blg_")||strstr(s,"wall")||strstr(s,"wll")||strstr(s,"brick")||strstr(s,"brk_"))return 4;
+  if(strstr(s,"blg_")||strstr(s,"wall")||strstr(s,"wll")||strstr(s,"brick")||strstr(s,"brk_")||strstr(s,"win")||strstr(s,"glass")||strstr(s,"door")||strstr(s,"sign")||strstr(s,"bill")||strstr(s,"ad_")||strstr(s,"store")||strstr(s,"shop")||strstr(s,"apt")||strstr(s,"front")||strstr(s,"facade")||strstr(s,"road")||strstr(s,"street")||strstr(s,"asphalt")||strstr(s,"hwy")||strstr(s,"avenue")||strstr(s,"lane")||strstr(s,"cross")||strstr(s,"xwalk")||strstr(s,"xwlk")||strstr(s,"zebra")||strstr(s,"str_base")||strstr(s,"spidey")||strstr(s,"venom")||strstr(s,"ped")||strstr(s,"car")||strstr(s,"veh")||strstr(s,"hud")||strstr(s,"font")||strstr(s,"icon")||strstr(s,"sky")||strstr(s,"fire")||strstr(s,"web")||strstr(s,"face")||strstr(s,"body")||strstr(s,"eye")||strstr(s,"hit"))return 0;
+  if(strstr(s,"rf_")||strstr(s,"roof")||strstr(s,"sidewalk")||strstr(s,"curb")||strstr(s,"busmwalk")||strstr(s,"grass")||strstr(s,"park")||strstr(s,"ground")||strstr(s,"dirt")||strstr(s,"plaza")||strstr(s,"concrete")||strstr(s,"conctop")||strstr(s,"ledge")||strstr(s,"pave"))return 2;
+  if(strstr(s,"tree")||strstr(s,"leaf")||strstr(s,"bush")||strstr(s,"hedge"))return 3;
   return 0;
-}
-void SetDxAmbient(uint32_t col){
-  uintptr_t dev=*(uintptr_t*)0x00971F94;
-  if(dev>0x00100000u&&dev<0x7FFF0000u){
-    uintptr_t vt=*(uintptr_t*)dev;
-    if(vt>0x00100000u&&vt<0x7FFF0000u)((int(__stdcall*)(uintptr_t,uint32_t,uint32_t))(*(uintptr_t*)(vt+0xE4)))(dev,139,col);
-  }
 }
 void __stdcall OnBindTex(uintptr_t tex){
   if(tex<0x00100000u||tex>0x7FFF0000u)return;
@@ -121,7 +112,7 @@ void __stdcall OnBindTex(uintptr_t tex){
   uint8_t cls=0;
   if(it!=g_TexCache.end()){cls=it->second.cls;}
   else{
-    cls=ClassifyCityTex((const char*)(tex+0x60));
+    cls=ClassifyCityTex((const char*)(tex+0x64));if(cls==0)cls=ClassifyCityTex((const char*)(tex+0x60));
     CachedTexInfo info;info.origDx=cur;info.hash=nameHash;info.cls=cls;
     g_TexCache[tex]=info;
     if(cls==2||cls==3)AddRefDxTex((cls==2)?g_TexSnowRoof:g_TexFrost);
