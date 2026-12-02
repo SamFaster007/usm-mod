@@ -70,7 +70,7 @@ uintptr_t MakeProcSnowTex(int mode){
           int row=y/16;int bx=(x+((row&1)?16:0))%32;int by=y%16;
           bool mortar=(bx==0||by==0);
           float frostMask=fmaxf(0.f,fminf(1.f,0.68f+drift*0.28f+(float)clump*0.015f));
-          int br=mortar?215:168+n/3,bg=mortar?222:165+n/3,bb=mortar?235:175+n/3;
+          int br=mortar?225:195+n/3,bg=mortar?232:202+n/3,bb=mortar?245:218+n/3;
           int fr=244+n/4,fg=249+n/4,fb=255;
           r=(int)(br*(1.f-frostMask)+fr*frostMask);
           g=(int)(bg*(1.f-frostMask)+fg*frostMask);
@@ -90,8 +90,16 @@ uint8_t ClassifyCityTex(const char* raw){
   if(strstr(s,"win")||strstr(s,"glass")||strstr(s,"door")||strstr(s,"sign")||strstr(s,"bill")||strstr(s,"ad_")||strstr(s,"spidey")||strstr(s,"venom")||strstr(s,"ped")||strstr(s,"car")||strstr(s,"veh")||strstr(s,"hud")||strstr(s,"font")||strstr(s,"icon")||strstr(s,"sky")||strstr(s,"fire")||strstr(s,"web")||strstr(s,"face")||strstr(s,"body")||strstr(s,"eye")||strstr(s,"hit"))return 0;
   if(strstr(s,"road")||strstr(s,"street")||strstr(s,"asphalt")||strstr(s,"hwy")||strstr(s,"avenue")||strstr(s,"lane"))return 1;
   if(strstr(s,"rf_")||strstr(s,"roof")||strstr(s,"sidewalk")||strstr(s,"walk")||strstr(s,"wlk")||strstr(s,"grass")||strstr(s,"park")||strstr(s,"ground")||strstr(s,"dirt")||strstr(s,"plaza")||strstr(s,"concrete")||strstr(s,"conctop")||strstr(s,"ledge")||strstr(s,"pave")||strstr(s,"cross")||strstr(s,"inttrn"))return 2;
-  if(strstr(s,"blg_")||strstr(s,"wall")||strstr(s,"wll")||strstr(s,"brick")||strstr(s,"brk_")||strstr(s,"tree")||strstr(s,"leaf")||strstr(s,"bush")||strstr(s,"hedge")||strstr(s,"fence")||strstr(s,"rail")||strstr(s,"pole")||strstr(s,"lamp")||strstr(s,"vent")||strstr(s,"trim"))return 3;
+  if(strstr(s,"tree")||strstr(s,"leaf")||strstr(s,"bush")||strstr(s,"hedge")||strstr(s,"fence")||strstr(s,"rail")||strstr(s,"pole")||strstr(s,"lamp"))return 3;
+  if(strstr(s,"blg_")||strstr(s,"wall")||strstr(s,"wll")||strstr(s,"brick")||strstr(s,"brk_"))return 4;
   return 0;
+}
+void SetDxAmbient(uint32_t col){
+  uintptr_t dev=*(uintptr_t*)0x00971F94;
+  if(dev>0x00100000u&&dev<0x7FFF0000u){
+    uintptr_t vt=*(uintptr_t*)dev;
+    if(vt>0x00100000u&&vt<0x7FFF0000u)((int(__stdcall*)(uintptr_t,uint32_t,uint32_t))(*(uintptr_t*)(vt+0xE4)))(dev,139,col);
+  }
 }
 void __stdcall OnBindTex(uintptr_t tex){
   if(tex<0x00100000u||tex>0x7FFF0000u)return;
@@ -99,6 +107,7 @@ void __stdcall OnBindTex(uintptr_t tex){
   auto it=g_TexCache.find(tex);
   if(it!=g_TexCache.end()&&it->second.hash!=nameHash){g_TexCache.erase(it);it=g_TexCache.end();}
   if(!g_WinterCity){
+    SetDxAmbient(0);
     if(it!=g_TexCache.end()&&it->second.origDx){
       uintptr_t cur=*(uintptr_t*)(tex+0x3C);
       if(cur==g_TexSnowRoad||cur==g_TexSnowRoof||cur==g_TexFrost)*(uintptr_t*)(tex+0x3C)=it->second.origDx;
@@ -106,19 +115,26 @@ void __stdcall OnBindTex(uintptr_t tex){
     }
     return;
   }
-  if(!g_TexSnowRoad||!g_TexSnowRoof||!g_TexFrost)return;
+  if(!g_TexSnowRoof||!g_TexFrost)return;
   uintptr_t cur=*(uintptr_t*)(tex+0x3C);
-  if(!cur||cur==g_TexSnowRoad||cur==g_TexSnowRoof||cur==g_TexFrost)return;
+  if(!cur)return;
   uint8_t cls=0;
   if(it!=g_TexCache.end()){cls=it->second.cls;}
   else{
     cls=ClassifyCityTex((const char*)(tex+0x60));
     CachedTexInfo info;info.origDx=cur;info.hash=nameHash;info.cls=cls;
     g_TexCache[tex]=info;
-    if(cls>=1&&cls<=3){uintptr_t t=(cls==1)?g_TexSnowRoad:((cls==2)?g_TexSnowRoof:g_TexFrost);AddRefDxTex(t);}
+    if(cls==2||cls==3)AddRefDxTex((cls==2)?g_TexSnowRoof:g_TexFrost);
   }
-  if(cls>=1&&cls<=3){
-    uintptr_t target=(cls==1)?g_TexSnowRoad:((cls==2)?g_TexSnowRoof:g_TexFrost);
+  if(cls==1){
+    SetDxAmbient(0x00DCE8FFu);
+  }else if(cls==4){
+    SetDxAmbient(0x007888A8u);
+  }else{
+    SetDxAmbient(0);
+  }
+  if((cls==2||cls==3)&&cur!=g_TexSnowRoof&&cur!=g_TexFrost){
+    uintptr_t target=(cls==2)?g_TexSnowRoof:g_TexFrost;
     if(it!=g_TexCache.end()&&it->second.origDx!=cur){it->second.origDx=cur;AddRefDxTex(target);}
     *(uintptr_t*)(tex+0x3C)=target;
   }
