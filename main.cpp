@@ -86,9 +86,12 @@ uintptr_t MakeProcSnowTex(int mode){
 }
 void __stdcall OnAddSwingback(uintptr_t self,uintptr_t a2,uintptr_t a3,uintptr_t a4){
   if(!g_WebSlots100)g_WebSlots100=(uint8_t*)calloc(100,16);
-  if(!g_WebSlots100||!a2)return;
+  if(!g_WebSlots100||!CanRead(a2,4))return;
   uintptr_t poly=*(uintptr_t*)a2;
-  if(!poly)return;
+  if(!CanWrite(poly,0x100))return;
+  *(float*)(poly+0xF0)=0.22f;
+  *(int*)(poly+0xF4)=5;
+  *(uint8_t*)(poly+0x78)=0;
   uintptr_t slot=(uintptr_t)(g_WebSlots100+(g_WebSlotIdx%100)*16);
   g_WebSlotIdx=(g_WebSlotIdx+1)%100;
   ((void(__thiscall*)(uintptr_t,uintptr_t,uintptr_t,uintptr_t))0x00481650)(slot,poly,a4,a3);
@@ -117,17 +120,16 @@ void PatchWebPool100(){
     *(uint8_t*)0x00481A05=0x90;*(uint8_t*)0x00481A06=0x90;*(uint8_t*)0x00481A07=0x90;
     VirtualProtect((void*)0x00481A00,12,op,&op);
   }
-  if(VirtualProtect((void*)0x00487778,0x40,PAGE_EXECUTE_READWRITE,&op)){
-    if(*(uint32_t*)0x0048777E==0x3DCCCCCDu)*(float*)0x0048777E=0.22f;
-    if(*(uint8_t*)0x0048779F==0x39&&*(uint8_t*)0x004877A0==0xA8){
-      uint8_t patchSides[15]={0xC7,0x80,0xF4,0x00,0x00,0x00,0x05,0x00,0x00,0x00,0xC6,0x40,0x78,0x00,0x90};
-      memcpy((void*)0x0048779F,patchSides,15);
+  for(uintptr_t addr=0x00870000;addr<0x0094F000;addr+=4){
+    if(CanRead(addr,4)){
+      float v=*(float*)addr;
+      if(v>5626.0f&&v<5627.0f){
+        if(VirtualProtect((void*)addr,4,PAGE_READWRITE,&op)){
+          *(float*)addr=36100.0f;
+          VirtualProtect((void*)addr,4,op,&op);
+        }
+      }
     }
-    VirtualProtect((void*)0x00487778,0x40,op,&op);
-  }
-  if(VirtualProtect((void*)0x006ADA90,8,PAGE_EXECUTE_READWRITE,&op)){
-    *(float*)0x006ADA90=36100.0f;
-    VirtualProtect((void*)0x006ADA90,8,op,&op);
   }
   g_Web100Patched=true;
 }
