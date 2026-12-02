@@ -28,10 +28,16 @@ void ApplyTod(){if(g_LockTod<0)return;if(!IsBadWritePtr((void*)0x0095C1EC,4))*(f
 void AddRoundFlake(void* q,float sx,float sy,float rx,float ry,uint32_t cCore,uint32_t cHalo){void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;*(float*)((uintptr_t)q+0x50)=0.05f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;*(f+0)=sx-rx;*(f+1)=sy-ry*0.72f;*(f+2)=0.f;*(f+3)=0.f;*(u+4)=cHalo;*(f+5)=sx+rx;*(f+6)=sy-ry*0.72f;*(f+7)=1.f;*(f+8)=0.f;*(u+9)=cHalo;*(f+10)=sx-rx;*(f+11)=sy+ry*0.72f;*(f+12)=0.f;*(f+13)=1.f;*(u+14)=cHalo;*(f+15)=sx+rx;*(f+16)=sy+ry*0.72f;*(f+17)=1.f;*(f+18)=1.f;*(u+19)=cHalo;((NglAddQuad_t)0x0077AFE0)(q);*(f+0)=sx-rx*0.72f;*(f+1)=sy-ry;*(u+4)=cHalo;*(f+5)=sx+rx*0.72f;*(f+6)=sy-ry;*(u+9)=cHalo;*(f+10)=sx-rx*0.72f;*(f+11)=sy+ry;*(u+14)=cHalo;*(f+15)=sx+rx*0.72f;*(f+16)=sy+ry;*(u+19)=cHalo;((NglAddQuad_t)0x0077AFE0)(q);*(f+0)=sx-rx*0.52f;*(f+1)=sy-ry*0.52f;*(u+4)=cCore;*(f+5)=sx+rx*0.52f;*(f+6)=sy-ry*0.52f;*(u+9)=cCore;*(f+10)=sx-rx*0.52f;*(f+11)=sy+ry*0.52f;*(u+14)=cCore;*(f+15)=sx+rx*0.52f;*(f+16)=sy+ry*0.52f;*(u+19)=cCore;((NglAddQuad_t)0x0077AFE0)(q);}
 void RenderSnowInScene(){if(!g_Snow)return;int W=1024,H=768;if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}float cx=0,cy=20,cz=0,rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;float hx=0,hy=-9999.f,hz=0,hvx=0,hvy=0,hvz=0;bool hasHero=false;uintptr_t hero=GetHero();if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+0.95f;hz=*(float*)(hpo+0x38);hasHero=true;}uintptr_t phys=*(uintptr_t*)(hero+0x6C);if(CanRead(phys,0x30)){hvx=*(float*)(phys+0x20);hvy=*(float*)(phys+0x24);hvz=*(float*)(phys+0x28);}}if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){rx=*(float*)(po+0);ry=*(float*)(po+4);rz=*(float*)(po+8);ux=*(float*)(po+16);uy=*(float*)(po+20);uz=*(float*)(po+24);fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);cx=*(float*)(po+48);cy=*(float*)(po+52);cz=*(float*)(po+56);}}}}if(!g_SnowPts){g_SnowPts=(Snow3D*)calloc(1600,sizeof(Snow3D));g_SnowInit=false;}if(!g_SnowInit){for(int i=0;i<1600;++i){Snow3D* d=g_SnowPts+i;d->x=cx+((rand()%4800)-2400)*0.01f;d->y=cy+((rand()%3200)-1600)*0.01f;d->z=cz+((rand()%4800)-2400)*0.01f;d->vx=((rand()%100)-50)*0.002f;d->vy=0.45f+(rand()%100)*0.009f;d->vz=((rand()%100)-50)*0.002f;d->sz=0.85f+(rand()%100)*0.022f;d->kind=(i%3);}g_SnowInit=true;}void* q=malloc(112);float t=GetTickCount()*0.003f,gust=g_Wind*(0.75f+0.35f*sinf(t*0.8f)),fov=(float)W*0.85f;float hSpd=sqrtf(hvx*hvx+hvy*hvy+hvz*hvz);for(int i=0;i<1600;++i){Snow3D* d=g_SnowPts+i;d->y-=0.085f*d->vy;d->x+=sinf(t+i*0.37f)*0.03f+0.15f*gust+d->vx;d->z+=cosf(t+i*0.29f)*0.03f+0.05f*gust+d->vz;if(hasHero){float rxp=d->x-hx,ryp=d->y-hy,rzp=d->z-hz;float dist2=rxp*rxp+ryp*ryp+rzp*rzp;if(dist2<2.1f&&dist2>0.001f){float dist=sqrtf(dist2),push=(1.45f-dist)*0.85f;d->x+=(rxp/dist)*push+hvx*0.025f;d->y+=(ryp/dist)*push+0.05f;d->z+=(rzp/dist)*push+hvz*0.025f;}else if(dist2<14.0f&&hSpd>4.0f){float swirl=(14.0f-dist2)*0.004f;d->x+=(-rzp*0.4f-hvx*0.04f)*swirl;d->y+=(0.6f-hvy*0.02f)*swirl;d->z+=(rxp*0.4f-hvz*0.04f)*swirl;}}if(d->x-cx>24.f)d->x-=48.f;if(d->x-cx<-24.f)d->x+=48.f;if(d->y-cy>16.f)d->y-=32.f;if(d->y-cy<-16.f)d->y+=32.f;if(d->z-cz>24.f)d->z-=48.f;if(d->z-cz<-24.f)d->z+=48.f;float dx=d->x-cx,dy=d->y-cy,dz=d->z-cz;float vz=dx*fx+dy*fy+dz*fz;if(vz<1.2f||vz>42.f)continue;float vx=dx*rx+dy*ry+dz*rz,vy=dx*ux+dy*uy+dz*uz;float sx=W*0.5f+(vx/vz)*fov,sy=H*0.5f-(vy/vz)*fov;if(sx<2||sx>=W-4||sy<2||sy>=H-4)continue;float rad=(15.f/vz)*d->sz;if(rad<1.3f)rad=1.3f;if(rad>5.5f)rad=5.5f;float strk=(hSpd>8.0f&&vz<14.f)?(rad*(1.0f+hSpd*0.028f)):rad;if(d->kind==0)AddRoundFlake(q,sx,sy,rad*0.65f,rad*0.65f,0xB8E6F8FFu,0x48B8DCFFu);else if(d->kind==1)AddRoundFlake(q,sx,sy,rad,strk,0xE8F6FFFFu,0x64C6E4FFu);else AddRoundFlake(q,sx,sy,rad*1.2f,strk*1.2f,0xF8FFFFFFu,0x78D0EEFFu);}free(q);}
 static uintptr_t g_TexSnowRoad=0,g_TexSnowRoof=0;
-static std::unordered_map<uintptr_t,uintptr_t> g_OrigDxTex;
-static std::unordered_map<uintptr_t,uint8_t> g_TexClass;
+struct CachedTexInfo{uintptr_t origDx;uint32_t hash;uint8_t cls;};
+static std::unordered_map<uintptr_t,CachedTexInfo> g_TexCache;
+void AddRefDxTex(uintptr_t dxTex){
+  if(dxTex<0x00100000u||dxTex>0x7FFF0000u)return;
+  uintptr_t vt=*(uintptr_t*)dxTex;
+  if(vt>0x00100000u&&vt<0x7FFF0000u)((uint32_t(__stdcall*)(uintptr_t))(*(uintptr_t*)(vt+0x04)))(dxTex);
+}
 uintptr_t MakeProcSnowTex(int mode){
   if(!CanRead(0x00971F94,4))return 0;uintptr_t dev=*(uintptr_t*)0x00971F94;if(!CanRead(dev,8))return 0;uintptr_t vt=*(uintptr_t*)dev;if(!CanRead(vt,0x64))return 0;
+  if(((int(__stdcall*)(uintptr_t))(*(uintptr_t*)(vt+0x0C)))(dev)!=0)return 0;
   uintptr_t tex=0;
   int hr=((int(__stdcall*)(uintptr_t,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,uintptr_t*,void*))(*(uintptr_t*)(vt+0x5C)))(dev,256,256,1,0,21,1,&tex,0);
   if(hr<0||!CanRead(tex,8))return 0;
@@ -43,10 +49,10 @@ uintptr_t MakeProcSnowTex(int mode){
         uint32_t h=(uint32_t)(x*374761393u+y*668265263u);h=(h^(h>>13))*1274126177u;int n=(int)((h>>24)&31)-15;
         int r=235,g=242,b=252;
         if(mode==0){
-          float u=(float)x/255.f;float edge=fabsf(u-0.5f)*2.f;
-          float rut1=expf(-((u-0.30f)*(u-0.30f))*160.f),rut2=expf(-((u-0.70f)*(u-0.70f))*160.f);
+          float v=(float)y/255.f;float edge=fabsf(v-0.5f)*2.f;
+          float rut1=expf(-((v-0.30f)*(v-0.30f))*160.f),rut2=expf(-((v-0.70f)*(v-0.70f))*160.f);
           float snowAmt=fmaxf(0.f,fminf(1.f,(edge-0.62f)*3.2f+0.18f-0.55f*(rut1+rut2)));
-          if(u>0.485f&&u<0.515f&&((y/16)%2)==0)snowAmt=fmaxf(snowAmt,0.45f);
+          if(v>0.485f&&v<0.515f&&((x/16)%2)==0)snowAmt=fmaxf(snowAmt,0.45f);
           r=(int)(64.f*(1.f-snowAmt)+236.f*snowAmt)+n/2;
           g=(int)(70.f*(1.f-snowAmt)+243.f*snowAmt)+n/2;
           b=(int)(82.f*(1.f-snowAmt)+253.f*snowAmt)+n/2;
@@ -69,29 +75,34 @@ uint8_t ClassifyCityTex(const char* raw){
   char s[40];int len=0;for(;len<36&&raw[len];++len){char ch=raw[len];if(ch>='A'&&ch<='Z')ch=(char)(ch+32);s[len]=ch;}s[len]=0;
   if(len<3)return 3;
   if(strstr(s,"wall")||strstr(s,"brick")||strstr(s,"win")||strstr(s,"glass")||strstr(s,"spidey")||strstr(s,"venom")||strstr(s,"ped")||strstr(s,"car")||strstr(s,"veh")||strstr(s,"hud")||strstr(s,"font")||strstr(s,"icon")||strstr(s,"sky")||strstr(s,"leaf")||strstr(s,"fire")||strstr(s,"web")||strstr(s,"face")||strstr(s,"body"))return 3;
-  if(strstr(s,"road")||strstr(s,"street")||strstr(s,"asphalt")||strstr(s,"hwy")||strstr(s,"avenue")||strstr(s,"lane")||strstr(s,"cross"))return 1;
-  if(strstr(s,"roof")||strstr(s,"sidewalk")||strstr(s,"walk")||strstr(s,"grass")||strstr(s,"park")||strstr(s,"ground")||strstr(s,"dirt")||strstr(s,"plaza")||strstr(s,"concrete")||strstr(s,"ledge")||strstr(s,"pave"))return 2;
+  if(strstr(s,"road")||strstr(s,"street")||strstr(s,"asphalt")||strstr(s,"hwy")||strstr(s,"avenue")||strstr(s,"lane"))return 1;
+  if(strstr(s,"roof")||strstr(s,"sidewalk")||strstr(s,"walk")||strstr(s,"grass")||strstr(s,"park")||strstr(s,"ground")||strstr(s,"dirt")||strstr(s,"plaza")||strstr(s,"concrete")||strstr(s,"ledge")||strstr(s,"pave")||strstr(s,"cross"))return 2;
   return 3;
 }
 void __stdcall OnBindTex(uintptr_t tex){
   if(tex<0x00100000u||tex>0x7FFF0000u)return;
+  uint32_t nameHash=*(uint32_t*)(tex+0x60);
+  auto it=g_TexCache.find(tex);
+  if(it!=g_TexCache.end()&&it->second.hash!=nameHash){g_TexCache.erase(it);it=g_TexCache.end();}
   if(!g_WinterCity){
-    if(!g_OrigDxTex.empty()){
-      auto it=g_OrigDxTex.find(tex);
-      if(it!=g_OrigDxTex.end()){*(uintptr_t*)(tex+0x3C)=it->second;g_OrigDxTex.erase(it);}
+    if(it!=g_TexCache.end()&&it->second.origDx){
+      uintptr_t cur=*(uintptr_t*)(tex+0x3C);
+      if(cur==g_TexSnowRoad||cur==g_TexSnowRoof)*(uintptr_t*)(tex+0x3C)=it->second.origDx;
+      g_TexCache.erase(it);
     }
     return;
   }
   if(!g_TexSnowRoad||!g_TexSnowRoof)return;
   uintptr_t cur=*(uintptr_t*)(tex+0x3C);
   if(!cur||cur==g_TexSnowRoad||cur==g_TexSnowRoof)return;
-  uint8_t cls=0;
-  auto cit=g_TexClass.find(tex);
-  if(cit!=g_TexClass.end())cls=cit->second;
-  else{cls=ClassifyCityTex((const char*)(tex+0x60));g_TexClass[tex]=cls;}
+  uint8_t cls=3;
+  if(it!=g_TexCache.end()){cls=it->second.cls;}
+  else{cls=ClassifyCityTex((const char*)(tex+0x60));CachedTexInfo info;info.origDx=cur;info.hash=nameHash;info.cls=cls;g_TexCache[tex]=info;}
   if(cls==1||cls==2){
-    if(g_OrigDxTex.find(tex)==g_OrigDxTex.end())g_OrigDxTex[tex]=cur;
-    *(uintptr_t*)(tex+0x3C)=(cls==1)?g_TexSnowRoad:g_TexSnowRoof;
+    if(it!=g_TexCache.end())it->second.origDx=cur;
+    uintptr_t target=(cls==1)?g_TexSnowRoad:g_TexSnowRoof;
+    AddRefDxTex(target);
+    *(uintptr_t*)(tex+0x3C)=target;
   }
 }
 __declspec(naked) void hkSetTexture(){__asm{pushad}__asm{mov eax,[esp+0x28]}__asm{push eax}__asm{call OnBindTex}__asm{popad}__asm{jmp dword ptr [g_TrampSetTex]}}
