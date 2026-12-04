@@ -17,7 +17,7 @@ static uintptr_t g_PrevHeroPtr=0,g_StormActor=0;static bool g_HasStormPrev=false
 typedef void(__thiscall*SetCam_t)(uintptr_t,int);static SetCam_t fnSetCam=(SetCam_t)0x0054F8C0;
 typedef void(__cdecl*TeleportPos_t)(uintptr_t,const float*);static TeleportPos_t fnTeleport=(TeleportPos_t)0x004E1230;
 typedef void(__cdecl*SetAbsPo_t)(uintptr_t,uintptr_t);static SetAbsPo_t fnSetAbsPo=(SetAbsPo_t)0x004E1100;typedef void(__cdecl*SwitchTod_t)(int);static SwitchTod_t fnSwitchTod=(SwitchTod_t)0x00408790;typedef void(__cdecl*VoidFn_t)();static VoidFn_t fnUpdateShadows=(VoidFn_t)0x0051BCA0;typedef void(__thiscall*SetHash_t)(uint32_t*,const char*);static SetHash_t fnSetHash=(SetHash_t)0x00542710;typedef uintptr_t(__cdecl*RunSc_t)(uint32_t,uintptr_t);static RunSc_t fnRunSc=(RunSc_t)0x005028B0;typedef uintptr_t(__cdecl*FindObj_t)(uint32_t*);static FindObj_t fnFindObj=(FindObj_t)0x0059ED20;typedef void(__thiscall*ForceMsn_t)(uintptr_t,int,const char*,int,const char*);static ForceMsn_t fnForceMsn=(ForceMsn_t)0x005C5A00;typedef void(__thiscall*MStrCtor_t)(void*,const char*);static MStrCtor_t fnMStr=(MStrCtor_t)0x00421100;typedef void(__thiscall*PushPack_t)(uintptr_t,void*,void*,int,bool);static PushPack_t fnPushPack=(PushPack_t)0x005D7FE0;
-static uint8_t* g_TrampTick=0;
+void InstallHooks();void SetHeroCarnage(bool);static uint8_t* g_TrampTick=0;
 void SaveIni(){FILE* f=fopen("HardcoreMod.ini","w");if(f){fprintf(f,"SPIDEY_SPEED=%.2f\nENEMY_DMG=%.2f\nTORCH_SPEED=%.2f\nENEMY_AGGRO=%.2f\n",g_SpideySpeed,g_EnemyDmg,g_TorchSpeed,g_Aggro);fclose(f);}}
 inline bool CanRead(uintptr_t p,size_t sz){return p>=0x00400000&&p<0x7FEE0000&&!IsBadReadPtr((void*)p,sz);}
 inline bool CanWrite(uintptr_t p,size_t sz){return p>=0x00A00000&&p<0x7FEE0000&&!IsBadWritePtr((void*)p,sz);}
