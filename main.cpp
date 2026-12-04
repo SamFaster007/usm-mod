@@ -9,6 +9,7 @@
 #include <cmath>
 #include <unordered_map>
 #pragma comment(lib,"comctl32.lib")
+static HWND g_ChkCarnage=0;static bool g_WantCarnage=false;static int g_SwapStep=0,g_SwapWait=0;static float g_SwapPos[3]={0,0,0};static bool g_HasSwapPos=false;void SetWantCarnage(bool v);
 static float g_SpideySpeed=1.35f,g_TorchSpeed=1.65f,g_EnemyDmg=3.5f,g_Aggro=1.54f;
 static int g_LockTod=-1;static DWORD g_LastTodMs=0;static bool g_Snow=false,g_AepsHooked=false;static float g_Wind=1.0f;static int g_SnowCount=2200;struct Snow3D{float x,y,z,vx,vy,vz,sz;int kind;};static Snow3D* g_SnowPts=0;static bool g_SnowInit=false;static uint8_t* g_TrampAeps=0,*g_TrampSetTex=0;static HBRUSH g_BrBg=0,g_BrEdit=0;static bool g_Menu=false,g_FreeCam=false,g_PrevCam=false,g_TorchBoost=false,g_CombatActive=true,g_HooksInstalled=false,g_WinterCity=false;
 static HWND g_Panel=0,g_Lbl0=0,g_Lbl1=0,g_Lbl2=0,g_Lbl3=0,g_LblTarget=0,g_Trk0=0,g_Trk1=0,g_Trk2=0,g_Trk3=0,g_ChkTorch=0,g_ChkCam=0,g_ChkCombat=0,g_BtnDay=0,g_BtnNight=0,g_BtnAuto=0,g_ChkSnow=0,g_LblWind=0,g_TrkWind=0,g_LblSnowAmt=0,g_TrkSnowAmt=0,g_EdtCmd=0,g_BtnRun=0,g_LblCmd=0,g_ChkWinter=0;
