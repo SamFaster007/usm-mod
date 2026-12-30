@@ -53,7 +53,7 @@ uint8_t* __cdecl hkGetRes(const void* rid,int* msz,void** slot){
     if(!r&&CanRead((uintptr_t)rid,8)){
         uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);
         for(int i=0;i<17;++i){
-            if(g_RainFiles[i].h==h&&g_RainFiles[i].t==t){
+            if(g_RainFiles[i].h==h&&(g_RainFiles[i].t==t||(g_RainFiles[i].t==4&&t==5))){
                 if(!g_RainFiles[i].mem){
                     FILE* f=fopen(g_RainFiles[i].fn,"rb");
                     if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}
@@ -77,7 +77,7 @@ void EnsureResHook(){
     g_GetResHooked=1;
 }
 void InstallHooks();
-uintptr_t SpawnWorldEnt(uint32_t h,float x,float y,float z){uintptr_t wds=CanRead(0x009682E0,4)?*(uintptr_t*)0x009682E0:0;if(!CanRead(wds,0x90))return 0;float* idm=(float*)calloc(16,4);idm[0]=1.f;idm[5]=1.f;idm[10]=1.f;idm[15]=1.f;idm[12]=x;idm[13]=y;idm[14]=z;void* ms=calloc(1,32);fnMStr(ms,"");void* lst=calloc(1,16);uintptr_t e=fnCreateEnt(wds+0x58,0,h,0,idm,ms,0,lst);free(idm);free(ms);free(lst);return e;}
+uintptr_t SpawnWorldEnt(uint32_t h,float x,float y,float z){uintptr_t wds=CanRead(0x009682E0,4)?*(uintptr_t*)0x009682E0:0;if(!CanRead(wds,0x90))return 0;float* idm=(float*)calloc(16,4);idm[0]=1.f;idm[5]=1.f;idm[10]=1.f;idm[15]=1.f;idm[12]=x;idm[13]=y;idm[14]=z;void* ms=calloc(1,32);fnMStr(ms,"rain_particles");void* lst=calloc(1,16);uintptr_t e=fnCreateEnt(wds+0x58,0,h,0,idm,ms,0,lst);free(idm);free(ms);free(lst);return e;}
 void UpdateNativeRain(){
     EnsureResHook();
     if(g_NativeRainMode==0)return;
