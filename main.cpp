@@ -24,14 +24,86 @@ inline bool CanWrite(uintptr_t p,size_t sz){return p>=0x00A00000&&p<0x7FEE0000&&
 uintptr_t GetHero(){if(!CanRead(0x0095C770,4))return 0;uintptr_t w=*(uintptr_t*)0x0095C770;if(!CanRead(w+0x234,4))return 0;return *(uintptr_t*)(w+0x230);}
 uintptr_t FindStormByHash(){if(!CanRead(0x0095A0D0,4))return 0;uintptr_t sl=*(uintptr_t*)0x0095A0D0;for(int i=0;i<10240;++i){if(!CanRead(sl+i*8,8))break;uintptr_t e=*(uintptr_t*)(sl+i*8);if(!CanRead(e,0x80))continue;if(*(uint32_t*)(e+0x10)==0x96478E0A&&*(uintptr_t*)(e+0x6C)!=0)return e;}return 0;}
 void UpdateCam(){uintptr_t g=*(uintptr_t*)0x009682E0;if(!CanWrite(g+0x174,4))return;if(g_FreeCam!=g_PrevCam){*(uint8_t*)(g+0x172)=g_FreeCam?1:0;fnSetCam(g,g_FreeCam?1:0);if(g_FreeCam&&CanRead(g+0x64,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C),sc=*(uintptr_t*)(g+0x60);if(CanRead(cam,0x18)&&CanRead(sc,0x18)){uintptr_t p1=*(uintptr_t*)(cam+0x14),p2=*(uintptr_t*)(sc+0x14);if(CanWrite(p1,0x40)&&CanRead(p2,0x40))fnSetAbsPo(cam,p2);}}g_PrevCam=g_FreeCam;}if(!g_FreeCam)return;*(float*)0x00921E2C=15000.f;*(float*)0x00921E30=15000.f;uintptr_t hero=GetHero();if(CanWrite(hero,0x10)){uint32_t fl=*(uint32_t*)(hero+8);*(uint32_t*)(hero+8)=(fl&0xFFFFFFF0u)|0x0Fu|0x200u;}uintptr_t cam=CanRead(g+0x60,4)?*(uintptr_t*)(g+0x5C):0;if(!CanRead(cam,0x18))return;uintptr_t po=*(uintptr_t*)(cam+0x14);if(!CanWrite(po,0x40))return;float spd=(GetAsyncKeyState(VK_SHIFT)&0x8000)?4.5f:1.2f,fwd=0,str=0,up=0,yaw=0,pit=0;if(GetAsyncKeyState(0x49)&0x8000)fwd+=spd;if(GetAsyncKeyState(0x4B)&0x8000)fwd-=spd;if(GetAsyncKeyState(0x4C)&0x8000)str+=spd;if(GetAsyncKeyState(0x4A)&0x8000)str-=spd;if((GetAsyncKeyState(0x55)&0x8000)||(GetAsyncKeyState(VK_PRIOR)&0x8000))up+=spd;if((GetAsyncKeyState(0x4F)&0x8000)||(GetAsyncKeyState(VK_NEXT)&0x8000))up-=spd;if((GetAsyncKeyState(VK_NUMPAD4)&0x8000)||(GetAsyncKeyState(VK_LEFT)&0x8000))yaw-=0.04f;if((GetAsyncKeyState(VK_NUMPAD6)&0x8000)||(GetAsyncKeyState(VK_RIGHT)&0x8000))yaw+=0.04f;if((GetAsyncKeyState(VK_NUMPAD8)&0x8000)||(GetAsyncKeyState(VK_UP)&0x8000))pit-=0.03f;if((GetAsyncKeyState(VK_NUMPAD2)&0x8000)||(GetAsyncKeyState(VK_DOWN)&0x8000))pit+=0.03f;float fx=*(float*)(po+0x20),fy=*(float*)(po+0x24),fz=*(float*)(po+0x28);if(yaw!=0){float c=cosf(yaw),s=sinf(yaw),nx=fx*c-fz*s,nz=fx*s+fz*c;fx=nx;fz=nz;}if(pit!=0){float hl=sqrtf(fx*fx+fz*fz);if(hl>0.001f){float c=cosf(pit),s=sinf(pit),nhl=hl*c-fy*s,nfy=hl*s+fy*c;if(nhl>0.05f){fx=fx*(nhl/hl);fz=fz*(nhl/hl);fy=nfy;}}}float fl=sqrtf(fx*fx+fy*fy+fz*fz);if(fl>0.0001f){fx/=fl;fy/=fl;fz/=fl;}float rx=fz,ry=0.f,rz=-fx,rl=sqrtf(rx*rx+rz*rz);if(rl>0.0001f){rx/=rl;rz/=rl;}float ux=fy*rz-fz*ry,uy=fz*rx-fx*rz,uz=fx*ry-fy*rx;float* np=(float*)malloc(64);memcpy(np,(void*)po,64);*(np+0)=rx;*(np+1)=ry;*(np+2)=rz;*(np+4)=ux;*(np+5)=uy;*(np+6)=uz;*(np+8)=fx;*(np+9)=fy;*(np+10)=fz;*(np+12)+=fx*fwd+rx*str;*(np+13)+=fy*fwd+up;*(np+14)+=fz*fwd+rz*str;fnSetAbsPo(cam,(uintptr_t)np);free(np);}
-static int g_NativeRainMode=0,g_DistrictRainLoaded=0;static DWORD g_LastPfxMs=0;static HWND g_BtnRainOn=0,g_BtnRainOff=0;
-struct VmStk{uint32_t buf[96];char* buffer;char* SP;void* thr;};
-typedef bool(__fastcall*SlfFn_t)(void*,void*,VmStk*,int);
-typedef void(__cdecl*AepsReset_t)();static AepsReset_t fnAepsReset=(AepsReset_t)0x004D91A0;
+static int g_NativeRainMode=0,g_GetResHooked=0;static DWORD g_LastLtngMs=0;static HWND g_BtnRainOn=0,g_BtnRainOff=0;
+static uintptr_t g_RainFall[4]={0,0,0,0},g_RainSplash=0,g_RainPuddle=0,g_RainLtng=0;
+typedef uintptr_t(__fastcall*CreateEnt_t)(uintptr_t,void*,uint32_t,uint32_t,void*,void*,uint32_t,void*);static CreateEnt_t fnCreateEnt=(CreateEnt_t)0x005E0A10;
+typedef uint8_t*(__cdecl*GetRes_t)(const void*,int*,void**);static GetRes_t origGetRes=0;
+struct LooseRainItem{uint32_t h;int t;const char* fn;uint8_t* mem;int sz;};
+static LooseRainItem g_RainFiles[]={
+    {0x9F21CB26u,4,"C:\\USM_Mod\\rain_s01\\0x-60DE34DA.ENT",0,0},
+    {0x9F21CB26u,6,"C:\\USM_Mod\\rain_s01\\0x-60DE34DA.DDS",0,0},
+    {0x0E238CD2u,4,"C:\\USM_Mod\\rain_s01\\FX_RAINSPLASH.ENT",0,0},
+    {0x0E238CD2u,6,"C:\\USM_Mod\\rain_s01\\FX_RAINSPLASH.DDS",0,0},
+    {0x077A3645u,4,"C:\\USM_Mod\\rain_s01\\FX_RAINPUDDLE.ENT",0,0},
+    {0x077A3645u,8,"C:\\USM_Mod\\rain_s01\\FX_RAINPUDDLE.IFL",0,0},
+    {0x077A3645u,21,"C:\\USM_Mod\\rain_s01\\FX_RAINPUDDLE.PCMESH",0,0},
+    {0x077A3645u,51,"C:\\USM_Mod\\rain_s01\\FX_RAINPUDDLE.PCMESHDEF",0,0},
+    {0xCEE0E1E9u,6,"C:\\USM_Mod\\rain_s01\\0x-311F1E17.DDS",0,0},
+    {0xCEE0E1E8u,6,"C:\\USM_Mod\\rain_s01\\0x-311F1E18.DDS",0,0},
+    {0xCEE0E1E7u,6,"C:\\USM_Mod\\rain_s01\\0x-311F1E19.DDS",0,0},
+    {0xCEE0E1E6u,6,"C:\\USM_Mod\\rain_s01\\0x-311F1E1A.DDS",0,0},
+    {0x8E5CE0A1u,4,"C:\\USM_Mod\\rain_s01\\0x-71A31F5F.ENT",0,0},
+    {0x0CA95325u,6,"C:\\USM_Mod\\rain_s01\\FX_LTNGSTRIKE_B.DDS",0,0},
+    {0x12C6AD82u,6,"C:\\USM_Mod\\rain_s01\\FX_HALO_02.DDS",0,0},
+    {0x1B9DE956u,6,"C:\\USM_Mod\\rain_s01\\FX_BOLT_CORE.DDS",0,0},
+    {0x34E6867Du,6,"C:\\USM_Mod\\rain_s01\\FX_SMOKE_02.DDS",0,0}
+};
+uint8_t* __cdecl hkGetRes(const void* rid,int* msz,void** slot){
+    uint8_t* r=origGetRes?origGetRes(rid,msz,slot):0;
+    if(!r&&CanRead((uintptr_t)rid,8)){
+        uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);
+        for(int i=0;i<17;++i){
+            if(g_RainFiles[i].h==h&&g_RainFiles[i].t==t){
+                if(!g_RainFiles[i].mem){
+                    FILE* f=fopen(g_RainFiles[i].fn,"rb");
+                    if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}
+                }
+                if(g_RainFiles[i].mem){if(msz)*msz=g_RainFiles[i].sz;if(slot)*slot=0;return g_RainFiles[i].mem;}
+            }
+        }
+    }
+    return r;
+}
+void EnsureResHook(){
+    if(g_GetResHooked)return;
+    uint8_t* tr=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);
+    if(!tr)return;
+    memcpy(tr,(void*)0x00531B30,6);
+    tr[6]=0xE9;*(int32_t*)(tr+7)=(int32_t)((uintptr_t)0x00531B36-(uintptr_t)(tr+11));
+    origGetRes=(GetRes_t)tr;
+    DWORD op=0;VirtualProtect((void*)0x00531B30,6,PAGE_EXECUTE_READWRITE,&op);
+    *(uint8_t*)0x00531B30=0xE9;*(int32_t*)0x00531B31=(int32_t)((uintptr_t)&hkGetRes-(uintptr_t)0x00531B35);*(uint8_t*)0x00531B35=0x90;
+    VirtualProtect((void*)0x00531B30,6,op,&op);
+    g_GetResHooked=1;
+}
 void InstallHooks();
-void CallSlfStr(uintptr_t fnAddr,const char* s){VmStk st={0};st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;uint32_t dummy[8]={0};((SlfFn_t)fnAddr)(dummy,0,&st,0);}
-uintptr_t CallSlfCreatePfx(const char* s,float x,float y,float z){VmStk st={0};st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;*(float*)&st.buf[1]=x;*(float*)&st.buf[2]=y;*(float*)&st.buf[3]=z;st.SP=st.buffer+16;uint32_t dummy[8]={0};((SlfFn_t)0x00678F30)(dummy,0,&st,0);return st.buf[0];}
-void UpdateNativeRain(){if(g_NativeRainMode==0)return;uintptr_t hero=GetHero();if(!CanRead(hero,0x20))return;uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(!CanRead(hpo,0x40))return;float hx=*(float*)(hpo+0x30),hy=*(float*)(hpo+0x34),hz=*(float*)(hpo+0x38);if(g_NativeRainMode==1){if(!g_DistrictRainLoaded){g_DistrictRainLoaded=1;CallSlfStr(0x00682B80,"pk_s01_fathers_pride");}DWORD now=GetTickCount();if(now-g_LastPfxMs>=250){g_LastPfxMs=now;CallSlfCreatePfx("effects\\aeps\\fx_rainfall",hx,hy+5.f,hz);CallSlfCreatePfx("effects\\aeps\\fx_rainsplash",hx,hy,hz);}}else if(g_NativeRainMode==-1){fnAepsReset();}}
+uintptr_t SpawnWorldEnt(uint32_t h,float x,float y,float z){uintptr_t wds=CanRead(0x009682E0,4)?*(uintptr_t*)0x009682E0:0;if(!CanRead(wds,0x90))return 0;float* idm=(float*)calloc(16,4);idm[0]=1.f;idm[5]=1.f;idm[10]=1.f;idm[15]=1.f;idm[12]=x;idm[13]=y;idm[14]=z;void* ms=calloc(1,32);fnMStr(ms,"");void* lst=calloc(1,16);uintptr_t e=fnCreateEnt(wds+0x58,0,h,0,idm,ms,0,lst);free(idm);free(ms);free(lst);return e;}
+void UpdateNativeRain(){
+    EnsureResHook();
+    if(g_NativeRainMode==0)return;
+    uintptr_t hero=GetHero();if(!CanRead(hero,0x20))return;
+    uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(!CanRead(hpo,0x40))return;
+    float hx=*(float*)(hpo+0x30),hy=*(float*)(hpo+0x34),hz=*(float*)(hpo+0x38);
+    if(g_NativeRainMode==1){
+        float dx[4]={-4.5f,4.5f,-4.5f,4.5f},dz[4]={-4.5f,-4.5f,4.5f,4.5f};
+        for(int i=0;i<4;++i){
+            if(!CanRead(g_RainFall[i],0x20))g_RainFall[i]=SpawnWorldEnt(0x9F21CB26u,hx+dx[i],hy+5.f,hz+dz[i]);
+            if(CanRead(g_RainFall[i],0x20)){float p[3]={hx+dx[i],hy+5.f,hz+dz[i]};fnTeleport(g_RainFall[i],p);}
+        }
+        if(!CanRead(g_RainSplash,0x20))g_RainSplash=SpawnWorldEnt(0x0E238CD2u,hx,hy,hz);
+        if(CanRead(g_RainSplash,0x20)){float ps[3]={hx,hy,hz};fnTeleport(g_RainSplash,ps);}
+        if(!CanRead(g_RainPuddle,0x20))g_RainPuddle=SpawnWorldEnt(0x077A3645u,hx,hy,hz);
+        if(CanRead(g_RainPuddle,0x20)){float pp[3]={hx,hy,hz};fnTeleport(g_RainPuddle,pp);}
+        DWORD now=GetTickCount();
+        if(now-g_LastLtngMs>=6500){g_LastLtngMs=now;if(!CanRead(g_RainLtng,0x20))g_RainLtng=SpawnWorldEnt(0x8E5CE0A1u,hx,hy+18.f,hz+15.f);if(CanRead(g_RainLtng,0x20)){float pl[3]={hx,hy+18.f,hz+15.f};fnTeleport(g_RainLtng,pl);}}
+    }else if(g_NativeRainMode==-1){
+        float hide[3]={hx,-9000.f,hz};
+        for(int i=0;i<4;++i)if(CanRead(g_RainFall[i],0x20))fnTeleport(g_RainFall[i],hide);
+        if(CanRead(g_RainSplash,0x20))fnTeleport(g_RainSplash,hide);
+        if(CanRead(g_RainPuddle,0x20))fnTeleport(g_RainPuddle,hide);
+        if(CanRead(g_RainLtng,0x20))fnTeleport(g_RainLtng,hide);
+    }
+}
 void ApplyTod(){if(g_NativeRainMode==-1&&CanRead(0x0091E000,4)&&*(int*)0x0091E000==2){fnSwitchTod(g_LockTod>=0?g_LockTod:1);fnUpdateShadows();}if(g_LockTod<0)return;if(!IsBadWritePtr((void*)0x0095C1EC,4))*(float*)0x0095C1EC=(g_LockTod==0)? 69.0f : 240.0f;DWORD now=GetTickCount();int cur=CanRead(0x0091E000,4)?*(int*)0x0091E000:-1;if(cur!=g_LockTod||now-g_LastTodMs>400){fnSwitchTod(g_LockTod);fnUpdateShadows();g_LastTodMs=now;}}uintptr_t ExecScSmart(uint32_t h){uintptr_t th=0;uint32_t rc=0xB67F0C12u;uintptr_t so=fnFindObj(&rc);if(CanRead(so,0x10)){uintptr_t inst=*(uintptr_t*)(so+8);if(CanRead(inst,0x34))th=fnRunSc(h,inst);}if(!th&&CanRead(0x0096BB50,4)){uintptr_t gsoi=*(uintptr_t*)0x0096BB50;if(CanRead(gsoi,0x34))th=fnRunSc(h,gsoi);}return th;}void RunConsoleCmd(const char*raw){if(!raw||!*raw)return;char*buf=(char*)calloc(1,128);strncpy(buf,raw,127);char*cmd=buf;while(*cmd==' ')cmd++;if(!_strnicmp(cmd,"rain ",5)){int rv=atoi(cmd+5);g_NativeRainMode=(rv!=0)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;}else if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}InstallHooks();SetWindowTextA(g_LblCmd,g_NativeRainMode==1?"OK: Native Rain ON":"OK: Native Rain OFF");free(buf);return;}if(!_strnicmp(cmd,"snow ",5)){g_Snow=(atoi(cmd+5)!=0);g_SnowInit=false;SetWindowTextA(g_LblCmd,g_Snow?"OK: snow ON":"OK: snow OFF");free(buf);return;}if(!_strnicmp(cmd,"wind ",5)){g_Wind=(float)atof(cmd+5);SetWindowTextA(g_LblCmd,"OK: wind set");free(buf);return;}if(!_strnicmp(cmd,"tod ",4)){int t=atoi(cmd+4);if(t>=0&&t<=3){g_LockTod=t;ApplyTod();SetWindowTextA(g_LblCmd,"OK: tod switched");}else SetWindowTextA(g_LblCmd,"ERR: tod 0..3");free(buf);return;}if(!_strnicmp(cmd,"force_mission ",14)){const char*mn=cmd+14;while(*mn==' ')mn++;if(CanRead(0x00968518,4)){uintptr_t mm=*(uintptr_t*)0x00968518;if(CanRead(mm,0x20)){fnForceMsn(mm,0,mn,0,0);SetWindowTextA(g_LblCmd,"OK: force_mission");}}free(buf);return;}const char*arg=cmd;if(!_strnicmp(cmd,"sc ",3)){arg=cmd+3;while(*arg==' ')arg++;}uint32_t h=0;if(!_strnicmp(arg,"0x",2))h=(uint32_t)strtoul(arg+2,0,16);else fnSetHash(&h,arg);uintptr_t th=ExecScSmart(h);char*out=(char*)calloc(1,128);sprintf(out,th?"OK: %s -> 0x%X":"MISS: %s (0x%X)",arg,th?(uint32_t)th:h);SetWindowTextA(g_LblCmd,out);free(out);free(buf);}typedef void(__cdecl*NglAddQuad_t)(void*);
 void AddRoundFlake(void* q,float sx,float sy,float rx,float ry,uint32_t cCore,uint32_t cHalo){void* wt=CanRead(0x00973840,4)?*(void**)0x00973840:0;memset(q,0,100);float* f=(float*)q;uint32_t* u=(uint32_t*)q;*(float*)((uintptr_t)q+0x50)=0.05f;*(void**)((uintptr_t)q+0x54)=wt;*(uint32_t*)((uintptr_t)q+0x58)=2;*(f+0)=sx-rx;*(f+1)=sy-ry*0.72f;*(f+2)=0.f;*(f+3)=0.f;*(u+4)=cHalo;*(f+5)=sx+rx;*(f+6)=sy-ry*0.72f;*(f+7)=1.f;*(f+8)=0.f;*(u+9)=cHalo;*(f+10)=sx-rx;*(f+11)=sy+ry*0.72f;*(f+12)=0.f;*(f+13)=1.f;*(u+14)=cHalo;*(f+15)=sx+rx;*(f+16)=sy+ry*0.72f;*(f+17)=1.f;*(f+18)=1.f;*(u+19)=cHalo;((NglAddQuad_t)0x0077AFE0)(q);*(f+0)=sx-rx*0.72f;*(f+1)=sy-ry;*(u+4)=cHalo;*(f+5)=sx+rx*0.72f;*(f+6)=sy-ry;*(u+9)=cHalo;*(f+10)=sx-rx*0.72f;*(f+11)=sy+ry;*(u+14)=cHalo;*(f+15)=sx+rx*0.72f;*(f+16)=sy+ry;*(u+19)=cHalo;((NglAddQuad_t)0x0077AFE0)(q);*(f+0)=sx-rx*0.52f;*(f+1)=sy-ry*0.52f;*(u+4)=cCore;*(f+5)=sx+rx*0.52f;*(f+6)=sy-ry*0.52f;*(u+9)=cCore;*(f+10)=sx-rx*0.52f;*(f+11)=sy+ry*0.52f;*(u+14)=cCore;*(f+15)=sx+rx*0.52f;*(f+16)=sy+ry*0.52f;*(u+19)=cCore;((NglAddQuad_t)0x0077AFE0)(q);}
 void RenderSnowInScene(){if(!g_Snow)return;int W=1024,H=768;if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}float cx=0,cy=20,cz=0,rx=1,ry=0,rz=0,ux=0,uy=1,uz=0,fx=0,fy=0,fz=1;float hx=0,hy=-9999.f,hz=0,hvx=0,hvy=0,hvz=0;bool hasHero=false;uintptr_t hero=GetHero();if(CanRead(hero,0x74)){uintptr_t hpo=*(uintptr_t*)(hero+0x14);if(CanRead(hpo,0x40)){hx=*(float*)(hpo+0x30);hy=*(float*)(hpo+0x34)+0.95f;hz=*(float*)(hpo+0x38);hasHero=true;}uintptr_t phys=*(uintptr_t*)(hero+0x6C);if(CanRead(phys,0x30)){hvx=*(float*)(phys+0x20);hvy=*(float*)(phys+0x24);hvz=*(float*)(phys+0x28);}}if(CanRead(0x009682E0,4)){uintptr_t g=*(uintptr_t*)0x009682E0;if(CanRead(g+0x60,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C);if(CanRead(cam,0x18)){uintptr_t po=*(uintptr_t*)(cam+0x14);if(CanRead(po,0x40)){rx=*(float*)(po+0);ry=*(float*)(po+4);rz=*(float*)(po+8);ux=*(float*)(po+16);uy=*(float*)(po+20);uz=*(float*)(po+24);fx=*(float*)(po+32);fy=*(float*)(po+36);fz=*(float*)(po+40);cx=*(float*)(po+48);cy=*(float*)(po+52);cz=*(float*)(po+56);}}}}if(!g_SnowPts){g_SnowPts=(Snow3D*)calloc(4500,sizeof(Snow3D));g_SnowInit=false;}if(!g_SnowInit){for(int i=0;i<4500;++i){Snow3D* d=g_SnowPts+i;d->x=cx+((rand()%4800)-2400)*0.01f;d->y=cy+((rand()%3200)-1600)*0.01f;d->z=cz+((rand()%4800)-2400)*0.01f;d->vx=((rand()%100)-50)*0.002f;d->vy=0.45f+(rand()%100)*0.009f;d->vz=((rand()%100)-50)*0.002f;d->sz=0.85f+(rand()%100)*0.022f;d->kind=(i%3);}g_SnowInit=true;}void* q=malloc(112);float t=GetTickCount()*0.003f,gust=g_Wind*(0.75f+0.35f*sinf(t*0.8f)),fov=(float)W*0.85f;float hSpd=sqrtf(hvx*hvx+hvy*hvy+hvz*hvz);for(int i=0;i<4500;++i){Snow3D* d=g_SnowPts+i;d->y-=0.085f*d->vy;d->x+=sinf(t+i*0.37f)*0.03f+0.15f*gust+d->vx;d->z+=cosf(t+i*0.29f)*0.03f+0.05f*gust+d->vz;if(hasHero){float rxp=d->x-hx,ryp=d->y-hy,rzp=d->z-hz;float dist2=rxp*rxp+ryp*ryp+rzp*rzp;if(dist2<2.1f&&dist2>0.001f){float dist=sqrtf(dist2),push=(1.45f-dist)*0.85f;d->x+=(rxp/dist)*push+hvx*0.025f;d->y+=(ryp/dist)*push+0.05f;d->z+=(rzp/dist)*push+hvz*0.025f;}else if(dist2<14.0f&&hSpd>4.0f){float swirl=(14.0f-dist2)*0.004f;d->x+=(-rzp*0.4f-hvx*0.04f)*swirl;d->y+=(0.6f-hvy*0.02f)*swirl;d->z+=(rxp*0.4f-hvz*0.04f)*swirl;}}if(d->x-cx>24.f)d->x-=48.f;if(d->x-cx<-24.f)d->x+=48.f;if(d->y-cy>16.f)d->y-=32.f;if(d->y-cy<-16.f)d->y+=32.f;if(d->z-cz>24.f)d->z-=48.f;if(d->z-cz<-24.f)d->z+=48.f;float dx=d->x-cx,dy=d->y-cy,dz=d->z-cz;float vz=dx*fx+dy*fy+dz*fz;if(vz<1.2f||vz>42.f)continue;float vx=dx*rx+dy*ry+dz*rz,vy=dx*ux+dy*uy+dz*uz;float sx=W*0.5f+(vx/vz)*fov,sy=H*0.5f-(vy/vz)*fov;if(sx<2||sx>=W-4||sy<2||sy>=H-4)continue;float rad=(15.f/vz)*d->sz;if(rad<1.3f)rad=1.3f;if(rad>5.5f)rad=5.5f;float strk=(hSpd>8.0f&&vz<14.f)?(rad*(1.0f+hSpd*0.028f)):rad;if(d->kind==0)AddRoundFlake(q,sx,sy,rad*0.65f,rad*0.65f,0xB8E6F8FFu,0x48B8DCFFu);else if(d->kind==1)AddRoundFlake(q,sx,sy,rad,strk,0xE8F6FFFFu,0x64C6E4FFu);else AddRoundFlake(q,sx,sy,rad*1.2f,strk*1.2f,0xF8FFFFFFu,0x78D0EEFFu);}free(q);}
@@ -157,7 +229,7 @@ LRESULT CALLBACK PanelProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
     if(id==103){SaveIni();SetWindowTextA((HWND)lp,"Saved!");}
     if(id==107||id==108||id==109){g_LockTod=(id==107)?0:(id==108?1:-1);g_LastTodMs=0;if(g_LockTod>=0)InstallHooks();SetWindowTextA(g_BtnDay,g_LockTod==0?"Day [ON]":"Day");SetWindowTextA(g_BtnNight,g_LockTod==1?"Night [ON]":"Night");SetWindowTextA(g_BtnAuto,g_LockTod<0?"Auto [ON]":"Auto");}
     if(id==117){g_WinterCity=(SendMessageA(g_ChkWinter,BM_GETCHECK,0,0)==BST_CHECKED);EnsureTexHook();UpdateNativeRain();if(g_WinterCity){if(!g_TexSnowRoad)g_TexSnowRoad=MakeProcSnowTex(0);if(!g_TexSnowRoof)g_TexSnowRoof=MakeProcSnowTex(1);if(!g_TexFrost)g_TexFrost=MakeProcSnowTex(2);}SetWindowTextA(g_LblCmd,g_WinterCity?"Winter City Cover: ON":"Winter City Cover: OFF");}
-    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (PFX)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF (Reset)");}InstallHooks();SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
+    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (LooseFS)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF (Clean)");}InstallHooks();SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
     if(id==112){char*cmd=(char*)calloc(1,128);GetWindowTextA(g_EdtCmd,cmd,127);RunConsoleCmd(cmd);free(cmd);}
   }
   if(m==WM_CLOSE){g_Menu=false;ShowWindow(h,SW_HIDE);return 0;}
