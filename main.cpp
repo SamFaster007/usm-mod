@@ -39,6 +39,29 @@ uint8_t* __cdecl hkLoadPfxEnt(const void* rid,int* msz,void** slot){
     if(msz)*msz=s_sz;if(slot)*slot=0;
     return s_ent;
 }
+struct TlFixStr{uint32_t h;char s[28];};
+typedef void(__thiscall*TlFixCtor_t)(TlFixStr*,const char*);
+typedef void*(__cdecl*NglLoadInPlace_t)(const TlFixStr*,int,void*,int);
+static TlFixCtor_t fnTlFixCtor=(TlFixCtor_t)0x004018D0;
+static NglLoadInPlace_t fnNglLoadInPlace=(NglLoadInPlace_t)0x007732F0;
+static int g_RainTexReg=0;
+void EnsureRainTexRegistered(){
+    if(g_RainTexReg)return;
+    g_RainTexReg=1;
+    FILE* f=fopen("C:\\USM_Mod\\rain_s01\\0x-60DE34DA.DDS","rb");
+    if(!f)return;
+    fseek(f,0,SEEK_END);int sz=(int)ftell(f);fseek(f,0,SEEK_SET);
+    uint8_t* buf=(uint8_t*)VirtualAlloc(0,sz+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
+    if(buf){
+        fread(buf,1,sz,f);
+        TlFixStr fs={0};
+        void* tex=0;
+        __try{fnTlFixCtor(&fs,"fx_rainfall");tex=fnNglLoadInPlace(&fs,0,buf,sz);}__except(1){}
+        FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
+        if(lf){fprintf(lf,"TEX_REG_007732F0 tex=%08X h=%08X sz=%d\n",(uint32_t)tex,fs.h,sz);fclose(lf);}
+    }
+    fclose(f);
+}
 void EnsurePfxCallHook(){
     if(g_PfxHooked)return;
     DWORD op=0;
@@ -53,13 +76,13 @@ uint32_t CallCreatePfxStr(const char* s){
     VmStk st={0};for(int i=0;i<96;++i)st.buf[i]=0x7BAD05CFu;
     st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;
     uint32_t dummy[8]={0};((SlfFn_t)0x00678E20)(dummy,0,&st,0);
-    return st.buf[0];
+    return st.buf[1]?st.buf[1]:st.buf[0];
 }
 void InstallHooks();
 void UpdateNativeRain(){
     EnsurePfxCallHook();
     if(g_NativeRainMode!=1)return;
-    if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBank("s01_fathers_pride",false);}__except(1){}}
+    EnsureRainTexRegistered();if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBank("s01_fathers_pride",false);}__except(1){}}
     DWORD now=GetTickCount();
     if(now-g_LastSpawnMs>=3000){
         g_LastSpawnMs=now;
