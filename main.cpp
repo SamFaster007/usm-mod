@@ -24,43 +24,42 @@ inline bool CanWrite(uintptr_t p,size_t sz){return p>=0x00A00000&&p<0x7FEE0000&&
 uintptr_t GetHero(){if(!CanRead(0x0095C770,4))return 0;uintptr_t w=*(uintptr_t*)0x0095C770;if(!CanRead(w+0x234,4))return 0;return *(uintptr_t*)(w+0x230);}
 uintptr_t FindStormByHash(){if(!CanRead(0x0095A0D0,4))return 0;uintptr_t sl=*(uintptr_t*)0x0095A0D0;for(int i=0;i<10240;++i){if(!CanRead(sl+i*8,8))break;uintptr_t e=*(uintptr_t*)(sl+i*8);if(!CanRead(e,0x80))continue;if(*(uint32_t*)(e+0x10)==0x96478E0A&&*(uintptr_t*)(e+0x6C)!=0)return e;}return 0;}
 void UpdateCam(){uintptr_t g=*(uintptr_t*)0x009682E0;if(!CanWrite(g+0x174,4))return;if(g_FreeCam!=g_PrevCam){*(uint8_t*)(g+0x172)=g_FreeCam?1:0;fnSetCam(g,g_FreeCam?1:0);if(g_FreeCam&&CanRead(g+0x64,4)){uintptr_t cam=*(uintptr_t*)(g+0x5C),sc=*(uintptr_t*)(g+0x60);if(CanRead(cam,0x18)&&CanRead(sc,0x18)){uintptr_t p1=*(uintptr_t*)(cam+0x14),p2=*(uintptr_t*)(sc+0x14);if(CanWrite(p1,0x40)&&CanRead(p2,0x40))fnSetAbsPo(cam,p2);}}g_PrevCam=g_FreeCam;}if(!g_FreeCam)return;*(float*)0x00921E2C=15000.f;*(float*)0x00921E30=15000.f;uintptr_t hero=GetHero();if(CanWrite(hero,0x10)){uint32_t fl=*(uint32_t*)(hero+8);*(uint32_t*)(hero+8)=(fl&0xFFFFFFF0u)|0x0Fu|0x200u;}uintptr_t cam=CanRead(g+0x60,4)?*(uintptr_t*)(g+0x5C):0;if(!CanRead(cam,0x18))return;uintptr_t po=*(uintptr_t*)(cam+0x14);if(!CanWrite(po,0x40))return;float spd=(GetAsyncKeyState(VK_SHIFT)&0x8000)?4.5f:1.2f,fwd=0,str=0,up=0,yaw=0,pit=0;if(GetAsyncKeyState(0x49)&0x8000)fwd+=spd;if(GetAsyncKeyState(0x4B)&0x8000)fwd-=spd;if(GetAsyncKeyState(0x4C)&0x8000)str+=spd;if(GetAsyncKeyState(0x4A)&0x8000)str-=spd;if((GetAsyncKeyState(0x55)&0x8000)||(GetAsyncKeyState(VK_PRIOR)&0x8000))up+=spd;if((GetAsyncKeyState(0x4F)&0x8000)||(GetAsyncKeyState(VK_NEXT)&0x8000))up-=spd;if((GetAsyncKeyState(VK_NUMPAD4)&0x8000)||(GetAsyncKeyState(VK_LEFT)&0x8000))yaw-=0.04f;if((GetAsyncKeyState(VK_NUMPAD6)&0x8000)||(GetAsyncKeyState(VK_RIGHT)&0x8000))yaw+=0.04f;if((GetAsyncKeyState(VK_NUMPAD8)&0x8000)||(GetAsyncKeyState(VK_UP)&0x8000))pit-=0.03f;if((GetAsyncKeyState(VK_NUMPAD2)&0x8000)||(GetAsyncKeyState(VK_DOWN)&0x8000))pit+=0.03f;float fx=*(float*)(po+0x20),fy=*(float*)(po+0x24),fz=*(float*)(po+0x28);if(yaw!=0){float c=cosf(yaw),s=sinf(yaw),nx=fx*c-fz*s,nz=fx*s+fz*c;fx=nx;fz=nz;}if(pit!=0){float hl=sqrtf(fx*fx+fz*fz);if(hl>0.001f){float c=cosf(pit),s=sinf(pit),nhl=hl*c-fy*s,nfy=hl*s+fy*c;if(nhl>0.05f){fx=fx*(nhl/hl);fz=fz*(nhl/hl);fy=nfy;}}}float fl=sqrtf(fx*fx+fy*fy+fz*fz);if(fl>0.0001f){fx/=fl;fy/=fl;fz/=fl;}float rx=fz,ry=0.f,rz=-fx,rl=sqrtf(rx*rx+rz*rz);if(rl>0.0001f){rx/=rl;rz/=rl;}float ux=fy*rz-fz*ry,uy=fz*rx-fx*rz,uz=fx*ry-fy*rx;float* np=(float*)malloc(64);memcpy(np,(void*)po,64);*(np+0)=rx;*(np+1)=ry;*(np+2)=rz;*(np+4)=ux;*(np+5)=uy;*(np+6)=uz;*(np+8)=fx;*(np+9)=fy;*(np+10)=fz;*(np+12)+=fx*fwd+rx*str;*(np+13)+=fy*fwd+up;*(np+14)+=fz*fwd+rz*str;fnSetAbsPo(cam,(uintptr_t)np);free(np);}
-static int g_NativeRainMode=0,g_PfxHooked=0,g_SfxInited=0;static DWORD g_LastSpawnMs=0;static HWND g_BtnRainOn=0,g_BtnRainOff=0;
+static int g_NativeRainMode=0,g_PfxHooked=0,g_SfxInited=0,g_RainTexReg=0;static DWORD g_LastSpawnMs=0;static HWND g_BtnRainOn=0,g_BtnRainOff=0;
 struct VmStk{uint32_t buf[96];char* buffer;char* SP;void* thr;};
+struct TlFixStr{uint32_t h;char s[28];};
 typedef bool(__fastcall*SlfFn_t)(void*,void*,VmStk*,int);
 typedef void(__cdecl*LoadSndBank_t)(const char*,bool);static LoadSndBank_t fnLoadSndBank=(LoadSndBank_t)0x0054DC10;
+typedef void(__thiscall*TlFixCtor_t)(TlFixStr*,const char*);static TlFixCtor_t fnTlFixCtor=(TlFixCtor_t)0x004018D0;
+typedef void*(__cdecl*NglLoadInPlace_t)(const TlFixStr*,int,void*,int);static NglLoadInPlace_t fnNglLoadInPlace=(NglLoadInPlace_t)0x007732F0;
+void RegOneDds(const char* nm,const char* path){
+    FILE* f=fopen(path,"rb");if(!f)return;
+    fseek(f,0,SEEK_END);int sz=(int)ftell(f);fseek(f,0,SEEK_SET);
+    uint8_t* buf=(uint8_t*)VirtualAlloc(0,sz+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
+    if(buf){fread(buf,1,sz,f);TlFixStr fs={0};void* tex=0;__try{fnTlFixCtor(&fs,nm);tex=fnNglLoadInPlace(&fs,0,buf,sz);}__except(1){}FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"DDS %s tex=%08X h=%08X\n",nm,(uint32_t)tex,fs.h);fclose(lf);}}
+    fclose(f);
+}
+void EnsureAllRainTex(){
+    if(g_RainTexReg)return;g_RainTexReg=1;
+    RegOneDds("fx_rainfall","C:\\USM_Mod\\rain_s01\\0x-60DE34DA.DDS");
+    RegOneDds("fx_rainsplash","C:\\USM_Mod\\rain_s01\\FX_RAINSPLASH.DDS");
+    RegOneDds("fx_rainpuddle01","C:\\USM_Mod\\rain_s01\\0x-311F1E17.DDS");
+    RegOneDds("fx_rainpuddle02","C:\\USM_Mod\\rain_s01\\0x-311F1E18.DDS");
+    RegOneDds("fx_rainpuddle03","C:\\USM_Mod\\rain_s01\\0x-311F1E19.DDS");
+    RegOneDds("fx_rainpuddle04","C:\\USM_Mod\\rain_s01\\0x-311F1E1A.DDS");
+    RegOneDds("fx_ltngstrike_b","C:\\USM_Mod\\rain_s01\\FX_LTNGSTRIKE_B.DDS");
+    RegOneDds("fx_bolt_core","C:\\USM_Mod\\rain_s01\\FX_BOLT_CORE.DDS");
+    RegOneDds("fx_halo_02","C:\\USM_Mod\\rain_s01\\FX_HALO_02.DDS");
+    RegOneDds("fx_smoke_02","C:\\USM_Mod\\rain_s01\\FX_SMOKE_02.DDS");
+    RegOneDds("fx_white","C:\\USM_Mod\\rain_s01\\FX_WHITE.DDS");
+}
 uint8_t* __cdecl hkLoadPfxEnt(const void* rid,int* msz,void** slot){
     static uint8_t* s_ent=0;static int s_sz=0;
     if(!s_ent){
         FILE* f=fopen("C:\\USM_Mod\\rain_s01\\0x-60DE34DA.ENT","rb");
         if(f){fseek(f,0,SEEK_END);s_sz=(int)ftell(f);fseek(f,0,SEEK_SET);s_ent=(uint8_t*)VirtualAlloc(0,s_sz+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(s_ent)fread(s_ent,1,s_sz,f);fclose(f);}
     }
-    FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
-    if(lf){fprintf(lf,"HIT_004F0A79 ent=%08X sz=%d\n",(uint32_t)s_ent,s_sz);fclose(lf);}
     if(msz)*msz=s_sz;if(slot)*slot=0;
     return s_ent;
-}
-struct TlFixStr{uint32_t h;char s[28];};
-typedef void(__thiscall*TlFixCtor_t)(TlFixStr*,const char*);
-typedef void*(__cdecl*NglLoadInPlace_t)(const TlFixStr*,int,void*,int);
-static TlFixCtor_t fnTlFixCtor=(TlFixCtor_t)0x004018D0;
-static NglLoadInPlace_t fnNglLoadInPlace=(NglLoadInPlace_t)0x007732F0;
-static int g_RainTexReg=0;
-void EnsureRainTexRegistered(){
-    if(g_RainTexReg)return;
-    g_RainTexReg=1;
-    FILE* f=fopen("C:\\USM_Mod\\rain_s01\\0x-60DE34DA.DDS","rb");
-    if(!f)return;
-    fseek(f,0,SEEK_END);int sz=(int)ftell(f);fseek(f,0,SEEK_SET);
-    uint8_t* buf=(uint8_t*)VirtualAlloc(0,sz+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
-    if(buf){
-        fread(buf,1,sz,f);
-        TlFixStr fs={0};
-        void* tex=0;
-        __try{fnTlFixCtor(&fs,"fx_rainfall");tex=fnNglLoadInPlace(&fs,0,buf,sz);}__except(1){}
-        FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
-        if(lf){fprintf(lf,"TEX_REG_007732F0 tex=%08X h=%08X sz=%d\n",(uint32_t)tex,fs.h,sz);fclose(lf);}
-    }
-    fclose(f);
 }
 void EnsurePfxCallHook(){
     if(g_PfxHooked)return;
@@ -72,24 +71,35 @@ void EnsurePfxCallHook(){
         g_PfxHooked=1;
     }
 }
-uint32_t CallCreatePfxStr(const char* s){
+uint32_t CallCreatePfxPos(const char* s,float x,float y,float z){
     VmStk st={0};for(int i=0;i<96;++i)st.buf[i]=0x7BAD05CFu;
-    st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;
-    uint32_t dummy[8]={0};((SlfFn_t)0x00678E20)(dummy,0,&st,0);
-    return st.buf[1]?st.buf[1]:st.buf[0];
+    st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;*(float*)&st.buf[1]=x;*(float*)&st.buf[2]=y;*(float*)&st.buf[3]=z;st.SP=st.buffer+16;
+    uint32_t dummy[8]={0};((SlfFn_t)0x00678F30)(dummy,0,&st,0);
+    return st.buf[4]?st.buf[4]:st.buf[0];
+}
+void CallPreRollPfx(float sec){
+    VmStk st={0};st.buffer=(char*)st.buf;*(float*)&st.buf[0]=sec;st.SP=st.buffer+4;
+    uint32_t dummy[8]={0};((SlfFn_t)0x00664510)(dummy,0,&st,0);
+}
+void CallPlaySfx(const char* s){
+    VmStk st={0};st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;
+    uint32_t dummy[8]={0};((SlfFn_t)0x0067E920)(dummy,0,&st,0);
 }
 void InstallHooks();
 void UpdateNativeRain(){
     EnsurePfxCallHook();
     if(g_NativeRainMode!=1)return;
-    EnsureRainTexRegistered();if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBank("s01_fathers_pride",false);}__except(1){}}
+    EnsureAllRainTex();
+    if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBank("s01_fathers_pride",false);CallPlaySfx("sfx_rain_1");}__except(1){}}
     DWORD now=GetTickCount();
-    if(now-g_LastSpawnMs>=3000){
+    if(now-g_LastSpawnMs>=2500){
         g_LastSpawnMs=now;
+        float hx=0.0f,hy=25.0f,hz=0.0f;
+        if(CanRead(0x0095C878,4)){uintptr_t w=*(uintptr_t*)0x0095C878;if(CanRead(w+0x270,4)){uintptr_t h=*(uintptr_t*)(w+0x270);if(CanRead(h+0x28,4)){uintptr_t p=*(uintptr_t*)(h+0x28);if(CanRead(p+0x30,12)){hx=*(float*)(p+0x30);hy=*(float*)(p+0x34);hz=*(float*)(p+0x38);}}}}
         uint32_t res=0;
-        __try{res=CallCreatePfxStr("effects\\aeps\\fx_rainfall");}__except(1){}
+        __try{res=CallCreatePfxPos("effects\\aeps\\fx_rainfall",hx,hy+5.0f,hz);CallPreRollPfx(2.0f);}__except(1){}
         FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
-        if(lf){fprintf(lf,"PFX_RES=%08X\n",res);fclose(lf);}
+        if(lf){fprintf(lf,"RAIN_POS pos=(%.1f,%.1f,%.1f) res=%08X\n",hx,hy+5.0f,hz,res);fclose(lf);}
     }
 }
 void ApplyTod(){if(g_NativeRainMode==-1&&CanRead(0x0091E000,4)&&*(int*)0x0091E000==2){fnSwitchTod(g_LockTod>=0?g_LockTod:1);fnUpdateShadows();}if(g_LockTod<0)return;if(!IsBadWritePtr((void*)0x0095C1EC,4))*(float*)0x0095C1EC=(g_LockTod==0)? 69.0f : 240.0f;DWORD now=GetTickCount();int cur=CanRead(0x0091E000,4)?*(int*)0x0091E000:-1;if(cur!=g_LockTod||now-g_LastTodMs>400){fnSwitchTod(g_LockTod);fnUpdateShadows();g_LastTodMs=now;}}uintptr_t ExecScSmart(uint32_t h){uintptr_t th=0;uint32_t rc=0xB67F0C12u;uintptr_t so=fnFindObj(&rc);if(CanRead(so,0x10)){uintptr_t inst=*(uintptr_t*)(so+8);if(CanRead(inst,0x34))th=fnRunSc(h,inst);}if(!th&&CanRead(0x0096BB50,4)){uintptr_t gsoi=*(uintptr_t*)0x0096BB50;if(CanRead(gsoi,0x34))th=fnRunSc(h,gsoi);}return th;}void RunConsoleCmd(const char*raw){if(!raw||!*raw)return;char*buf=(char*)calloc(1,128);strncpy(buf,raw,127);char*cmd=buf;while(*cmd==' ')cmd++;if(!_strnicmp(cmd,"rain ",5)){int rv=atoi(cmd+5);g_NativeRainMode=(rv!=0)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;}else if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}InstallHooks();SetWindowTextA(g_LblCmd,g_NativeRainMode==1?"OK: Native Rain ON":"OK: Native Rain OFF");free(buf);return;}if(!_strnicmp(cmd,"snow ",5)){g_Snow=(atoi(cmd+5)!=0);g_SnowInit=false;SetWindowTextA(g_LblCmd,g_Snow?"OK: snow ON":"OK: snow OFF");free(buf);return;}if(!_strnicmp(cmd,"wind ",5)){g_Wind=(float)atof(cmd+5);SetWindowTextA(g_LblCmd,"OK: wind set");free(buf);return;}if(!_strnicmp(cmd,"tod ",4)){int t=atoi(cmd+4);if(t>=0&&t<=3){g_LockTod=t;ApplyTod();SetWindowTextA(g_LblCmd,"OK: tod switched");}else SetWindowTextA(g_LblCmd,"ERR: tod 0..3");free(buf);return;}if(!_strnicmp(cmd,"force_mission ",14)){const char*mn=cmd+14;while(*mn==' ')mn++;if(CanRead(0x00968518,4)){uintptr_t mm=*(uintptr_t*)0x00968518;if(CanRead(mm,0x20)){fnForceMsn(mm,0,mn,0,0);SetWindowTextA(g_LblCmd,"OK: force_mission");}}free(buf);return;}const char*arg=cmd;if(!_strnicmp(cmd,"sc ",3)){arg=cmd+3;while(*arg==' ')arg++;}uint32_t h=0;if(!_strnicmp(arg,"0x",2))h=(uint32_t)strtoul(arg+2,0,16);else fnSetHash(&h,arg);uintptr_t th=ExecScSmart(h);char*out=(char*)calloc(1,128);sprintf(out,th?"OK: %s -> 0x%X":"MISS: %s (0x%X)",arg,th?(uint32_t)th:h);SetWindowTextA(g_LblCmd,out);free(out);free(buf);}typedef void(__cdecl*NglAddQuad_t)(void*);
@@ -217,7 +227,7 @@ LRESULT CALLBACK PanelProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
     if(id==103){SaveIni();SetWindowTextA((HWND)lp,"Saved!");}
     if(id==107||id==108||id==109){g_LockTod=(id==107)?0:(id==108?1:-1);g_LastTodMs=0;if(g_LockTod>=0)InstallHooks();SetWindowTextA(g_BtnDay,g_LockTod==0?"Day [ON]":"Day");SetWindowTextA(g_BtnNight,g_LockTod==1?"Night [ON]":"Night");SetWindowTextA(g_BtnAuto,g_LockTod<0?"Auto [ON]":"Auto");}
     if(id==117){g_WinterCity=(SendMessageA(g_ChkWinter,BM_GETCHECK,0,0)==BST_CHECKED);EnsureTexHook();UpdateNativeRain();if(g_WinterCity){if(!g_TexSnowRoad)g_TexSnowRoad=MakeProcSnowTex(0);if(!g_TexSnowRoof)g_TexSnowRoof=MakeProcSnowTex(1);if(!g_TexFrost)g_TexFrost=MakeProcSnowTex(2);}SetWindowTextA(g_LblCmd,g_WinterCity?"Winter City Cover: ON":"Winter City Cover: OFF");}
-    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (0x4F0A79)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF");}InstallHooks();SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
+    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (3D+SFX)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF");}InstallHooks();SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
     if(id==112){char*cmd=(char*)calloc(1,128);GetWindowTextA(g_EdtCmd,cmd,127);RunConsoleCmd(cmd);free(cmd);}
   }
   if(m==WM_CLOSE){g_Menu=false;ShowWindow(h,SW_HIDE);return 0;}
