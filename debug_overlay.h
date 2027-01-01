@@ -9,7 +9,7 @@ void InstallHooks(); void EnsureTexHook(); void EnsureAepsHook(); void ApplyTod(
 #define BOOSTY_TORCH_UNLOCKED 0
 #endif
 
-static bool g_OvOpen = false;
+static volatile bool g_OvOpen = false;
 static int g_OvSel = 0;
 static bool g_CatOpen[4] = { true, true, true, true };
 static bool g_Af16xEnabled = true;
@@ -60,10 +60,6 @@ inline void OvText(void* q, float x, float y, float sc, uint32_t col, const char
 }
 inline void UpdateOverlayInput() { static bool wasF1 = false; bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0); if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); } wasF1 = f1; }
 inline void RenderDebugOverlay() {
-    static bool wasF1 = false;
-    bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0);
-    if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); }
-    wasF1 = f1;
     if (!g_OvOpen) return;
 
     struct Item { int type; int cat; int id; char txt[64]; };
