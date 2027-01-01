@@ -64,11 +64,11 @@ bool __stdcall OnGetResIfExists(const void* rid,void* a2,uint8_t** a3,void* slot
 __declspec(naked) void hkGetResIfExists(){
     __asm{
         pushad
-        push [esp+44]
-        push [esp+44]
-        push [esp+44]
-        push [esp+44]
+        push [esp+48]
         push eax
+        push [esp+48]
+        push [esp+48]
+        push [esp+48]
         call OnGetResIfExists
         test al,al
         jnz hit_ok
