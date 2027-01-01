@@ -46,7 +46,41 @@ static LooseRainItem g_RainFiles[]={
 {0x12C6AD82u,6,"C:\\USM_Mod\\rain_s01\\FX_HALO_02.DDS",0,0},{0x1B9DE956u,6,"C:\\USM_Mod\\rain_s01\\FX_BOLT_CORE.DDS",0,0},
 {0x34E6867Du,6,"C:\\USM_Mod\\rain_s01\\FX_SMOKE_02.DDS",0,0}};
 uint8_t* __cdecl hkGetRes(const void* rid,int* msz,void** slot){uint8_t* r=origGetRes?origGetRes(rid,msz,slot):0;if(g_NativeRainMode==1&&!r&&CanRead((uintptr_t)rid,8)){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"MISS h=%08X t=%d\n",*(const uint32_t*)rid,*(const int*)((uintptr_t)rid+4));fclose(lf);}}if(!r&&CanRead((uintptr_t)rid,8)){uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);for(int i=0;i<17;++i){if(g_RainFiles[i].h==h&&(g_RainFiles[i].t==t||(g_RainFiles[i].t==4&&t==5))){if(!g_RainFiles[i].mem){FILE* f=fopen(g_RainFiles[i].fn,"rb");if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}}if(g_RainFiles[i].mem){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"HIT h=%08X t=%d\n",h,t);fclose(lf);}if(msz)*msz=g_RainFiles[i].sz;if(slot)*slot=0;return g_RainFiles[i].mem;}}}}return r;}
-void EnsureResHook(){if(g_GetResHooked)return;uint8_t* tr=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(!tr)return;memcpy(tr,(void*)0x00531B30,6);tr[6]=0xE9;*(int32_t*)(tr+7)=(int32_t)((uintptr_t)0x00531B36-(uintptr_t)(tr+11));origGetRes=(GetRes_t)tr;DWORD op=0;VirtualProtect((void*)0x00531B30,6,PAGE_EXECUTE_READWRITE,&op);*(uint8_t*)0x00531B30=0xE9;*(int32_t*)0x00531B31=(int32_t)((uintptr_t)&hkGetRes-(uintptr_t)0x00531B35);*(uint8_t*)0x00531B35=0x90;VirtualProtect((void*)0x00531B30,6,op,&op);g_GetResHooked=1;}
+typedef bool(__cdecl*RawIfEx_t)();static RawIfEx_t origIfEx=0;
+bool __stdcall OnGetResIfExists(const void* rid,void* a2,uint8_t** a3,void* slot,int* msz){
+    if(g_NativeRainMode==1&&CanRead((uintptr_t)rid,8)){
+        uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);
+        FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
+        if(lf){fprintf(lf,"IFEX h=%08X t=%d\n",h,t);fclose(lf);}
+        for(int i=0;i<17;++i){
+            if(g_RainFiles[i].h==h&&(g_RainFiles[i].t==t||(g_RainFiles[i].t==4&&t==5))){
+                if(!g_RainFiles[i].mem){FILE* f=fopen(g_RainFiles[i].fn,"rb");if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}}
+                if(g_RainFiles[i].mem){if(msz)*msz=g_RainFiles[i].sz;if(a3)*a3=g_RainFiles[i].mem;return true;}
+            }
+        }
+    }
+    return false;
+}
+__declspec(naked) void hkGetResIfExists(){
+    __asm{
+        pushad
+        push [esp+44]
+        push [esp+44]
+        push [esp+44]
+        push [esp+44]
+        push eax
+        call OnGetResIfExists
+        test al,al
+        jnz hit_ok
+        popad
+        jmp origIfEx
+    hit_ok:
+        popad
+        mov al,1
+        ret
+    }
+}
+void EnsureResHook(){if(g_GetResHooked)return;uint8_t* tr=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(!tr)return;memcpy(tr,(void*)0x00531B30,6);tr[6]=0xE9;*(int32_t*)(tr+7)=(int32_t)((uintptr_t)0x00531B36-(uintptr_t)(tr+11));origGetRes=(GetRes_t)tr;DWORD op=0;VirtualProtect((void*)0x00531B30,6,PAGE_EXECUTE_READWRITE,&op);*(uint8_t*)0x00531B30=0xE9;*(int32_t*)0x00531B31=(int32_t)((uintptr_t)&hkGetRes-(uintptr_t)0x00531B35);*(uint8_t*)0x00531B35=0x90;VirtualProtect((void*)0x00531B30,6,op,&op);uint8_t* tr2=(uint8_t*)VirtualAlloc(0,32,MEM_COMMIT|MEM_RESERVE,PAGE_EXECUTE_READWRITE);if(tr2){memcpy(tr2,(void*)0x0052FC30,6);tr2[6]=0xE9;*(int32_t*)(tr2+7)=(int32_t)((uintptr_t)0x0052FC36-(uintptr_t)(tr2+11));origIfEx=(RawIfEx_t)tr2;DWORD op2=0;VirtualProtect((void*)0x0052FC30,6,PAGE_EXECUTE_READWRITE,&op2);*(uint8_t*)0x0052FC30=0xE9;*(int32_t*)0x0052FC31=(int32_t)((uintptr_t)&hkGetResIfExists-(uintptr_t)0x0052FC35);*(uint8_t*)0x0052FC35=0x90;VirtualProtect((void*)0x0052FC30,6,op2,&op2);}g_GetResHooked=1;}
 uint32_t CallCreatePfxStr(const char* s){VmStk st={0};for(int i=0;i<96;++i)st.buf[i]=0x7BAD05CFu;st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;uint32_t dummy[8]={0};((SlfFn_t)0x00678E20)(dummy,0,&st,0);return st.buf[0];}
 uint8_t* MakeCachedFx(uint32_t entHash,int poolCnt){uint8_t* fx=(uint8_t*)calloc(1,0x40);fnCseCtor(fx,0);*(uint32_t*)(fx+0x00)=entHash;*(int32_t*)(fx+0x04)=4;*(uint32_t*)(fx+0x08)=entHash;*(int32_t*)(fx+0x0C)=4;*(int32_t*)(fx+0x38)=poolCnt;fnCseFill(fx,0);return fx;}
 void InstallHooks();
