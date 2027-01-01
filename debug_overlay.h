@@ -14,20 +14,17 @@ static int g_OvSel = 0;
 static bool g_CatOpen[4] = { true, true, true, true };
 static bool g_Af16xEnabled = true;
 
-inline void OvRect(void* q, float x, float y, float w, float h, uint32_t col) {
-    void* wt = (!IsBadReadPtr((void*)0x00973840, 4) && *(uintptr_t*)0x00973840) ? *(void**)0x00973840 : 0;
-    memset(q, 0, 100);
-    float* f = (float*)q; uint32_t* u = (uint32_t*)q;
-    *(float*)((uintptr_t)q + 0x50) = 0.01f;
-    *(void**)((uintptr_t)q + 0x54) = wt;
-    *(uint32_t*)((uintptr_t)q + 0x58) = 2;
-    f[0]=x;   f[1]=y;   u[4]=col;
-    f[5]=x+w; f[6]=y;   u[9]=col;
-    f[10]=x;  f[11]=y+h;u[14]=col;
-    f[15]=x+w;f[16]=y+h;u[19]=col;
-    ((void(__cdecl*)(void*))0x0077AFE0)(q);
+struct OvVtx { float x, y, z, rhw; uint32_t col; };
+inline void OvRect(void* devPtr, float x, float y, float w, float h, uint32_t col) {
+    uintptr_t dev = (uintptr_t)devPtr; if (!dev) return;
+    uintptr_t vt = *(uintptr_t*)dev;
+    OvVtx v[4] = { {x,y,0.f,1.f,col}, {x+w,y,0.f,1.f,col}, {x,y+h,0.f,1.f,col}, {x+w,y+h,0.f,1.f,col} };
+    ((HRESULT(__stdcall*)(uintptr_t,DWORD,void*))(*(uintptr_t*)(vt+0x104)))(dev, 0, 0);
+    ((HRESULT(__stdcall*)(uintptr_t,void*))(*(uintptr_t*)(vt+0x170)))(dev, 0);
+    ((HRESULT(__stdcall*)(uintptr_t,void*))(*(uintptr_t*)(vt+0x1AC)))(dev, 0);
+    ((HRESULT(__stdcall*)(uintptr_t,DWORD))(*(uintptr_t*)(vt+0x164)))(dev, 0x44);
+    ((HRESULT(__stdcall*)(uintptr_t,DWORD,UINT,const void*,UINT))(*(uintptr_t*)(vt+0x14C)))(dev, 5, 2, v, sizeof(OvVtx));
 }
-
 static const uint8_t OV_FONT[64][5] = {
     {0,0,0,0,0},{0,0,95,0,0},{0,7,0,7,0},{20,127,20,127,20},{36,42,127,42,18},{35,19,8,100,98},{54,73,85,34,80},{0,5,3,0,0},
     {0,28,34,65,0},{0,65,34,28,0},{20,8,62,8,20},{8,8,62,8,8},{0,80,48,0,0},{8,8,8,8,8},{0,96,96,0,0},{32,16,8,4,2},
@@ -132,7 +129,7 @@ inline void RenderDebugOverlay() {
         }
     }
 
-    uint8_t q[112];
+    uintptr_t dev = (!IsBadReadPtr((void*)0x00971F94,4)) ? *(uintptr_t*)0x00971F94 : 0; if (!dev) return; void* q = (void*)dev; uintptr_t vt = *(uintptr_t*)dev; uintptr_t sb = 0; ((HRESULT(__stdcall*)(uintptr_t,DWORD,uintptr_t*))(*(uintptr_t*)(vt+0xEC)))(dev, 1, &sb); ((HRESULT(__stdcall*)(uintptr_t,DWORD,DWORD))(*(uintptr_t*)(vt+0xE4)))(dev, 7, 0); ((HRESULT(__stdcall*)(uintptr_t,DWORD,DWORD))(*(uintptr_t*)(vt+0xE4)))(dev, 27, 1); ((HRESULT(__stdcall*)(uintptr_t,DWORD,DWORD))(*(uintptr_t*)(vt+0xE4)))(dev, 19, 5); ((HRESULT(__stdcall*)(uintptr_t,DWORD,DWORD))(*(uintptr_t*)(vt+0xE4)))(dev, 20, 6);
     float boxH = 44.0f + n * 22.0f;
     OvRect(q, 24.0f, 24.0f, 430.0f, boxH, 0xD8101626u);
     OvRect(q, 24.0f, 24.0f, 430.0f, 28.0f, 0xF01C2C4Eu);
