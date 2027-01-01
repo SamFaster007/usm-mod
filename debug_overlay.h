@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
+void InstallHooks(); void EnsureTexHook(); void EnsureAepsHook(); void ApplyTod();
 #ifndef BOOSTY_TORCH_UNLOCKED
 #define BOOSTY_TORCH_UNLOCKED 0
 #endif
@@ -56,7 +57,7 @@ inline void OvText(void* q, float x, float y, float sc, uint32_t col, const char
 inline void RenderDebugOverlay() {
     static bool wasF1 = false;
     bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0);
-    if (f1 && !wasF1) g_OvOpen = !g_OvOpen;
+    if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); }
     wasF1 = f1;
     if (!g_OvOpen) return;
 
@@ -130,7 +131,7 @@ inline void RenderDebugOverlay() {
         }
     }
 
-    void* q = malloc(112);
+    uint8_t q[112];
     float boxH = 44.0f + n * 22.0f;
     OvRect(q, 24.0f, 24.0f, 430.0f, boxH, 0xD8101626u);
     OvRect(q, 24.0f, 24.0f, 430.0f, 28.0f, 0xF01C2C4Eu);
@@ -144,5 +145,5 @@ inline void RenderDebugOverlay() {
         uint32_t col = (items[i].type == 0) ? 0xFFFFD25Au : ((i == g_OvSel) ? 0xFFFFFFFFu : 0xFFD8E6FFu);
         OvText(q, 36.0f, y + 3.0f, 1.4f, col, line);
     }
-    free(q);
+    
 }
