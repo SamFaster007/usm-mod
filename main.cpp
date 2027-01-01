@@ -28,9 +28,8 @@ static int g_NativeRainMode=0,g_PackPushed=0,g_SfxInited=0;static DWORD g_LastSp
 struct VmStkN{uint32_t buf[64];char* buffer;char* SP;void* thr;};
 typedef bool(__fastcall*SlfFnN_t)(void*,void*,VmStkN*,int);
 typedef void(__thiscall*MStrCtorN_t)(void*,const char*);static MStrCtorN_t fnMStrN=(MStrCtorN_t)0x00421100;
+typedef void(__thiscall*MStrDtorN_t)(void*);static MStrDtorN_t fnMStrDtorN=(MStrDtorN_t)0x004015C0;
 typedef void(__thiscall*PushPackN_t)(uintptr_t,void*,void*,int,bool);static PushPackN_t fnPushPackN=(PushPackN_t)0x005D7FE0;
-typedef uintptr_t(__cdecl*GetPart_t)(int);static GetPart_t fnGetPart=(GetPart_t)0x00537AA0;
-typedef void(__thiscall*FlushStr_t)(uintptr_t,void*);static FlushStr_t fnFlushStr=(FlushStr_t)0x005560A0;
 typedef uintptr_t(__cdecl*PushCtx_t)(int);static PushCtx_t fnPushCtx=(PushCtx_t)0x00558D20;
 typedef uintptr_t(__cdecl*PopCtx_t)();static PopCtx_t fnPopCtx=(PopCtx_t)0x00558CD0;
 typedef void(__cdecl*LoadSndBankN_t)(const char*,bool);static LoadSndBankN_t fnLoadSndBankN=(LoadSndBankN_t)0x0054DC10;
@@ -51,16 +50,21 @@ void UpdateNativeRain(){
     if(g_NativeRainMode!=1)return;
     if(!g_PackPushed&&CanRead(0x0096851C,4)){
         uintptr_t msm=*(uintptr_t*)0x0096851C;
-        if(CanRead(msm,0x10)){
+        if(CanRead(msm,0x10)&&*(int*)msm==0){
             g_PackPushed=1;
-            void* m1=calloc(1,32);void* m2=calloc(1,32);fnMStrN(m1,"s01_effects_pack");fnMStrN(m2,"s01_effects_pack");
-            __try{fnPushPackN(msm,m1,m2,-1,false);}__except(1){}
-            void* m3=calloc(1,32);void* m4=calloc(1,32);fnMStrN(m3,"S01_FATHERS_PRIDE");fnMStrN(m4,"S01_FATHERS_PRIDE");
-            __try{fnPushPackN(msm,m3,m4,-1,false);}__except(1){}
-            uintptr_t part=0;__try{part=fnGetPart(6);}__except(1){}
-            if(CanRead(part,0x30)){uintptr_t strm=*(uintptr_t*)(part+24);if(CanRead(strm,0x20))__try{fnFlushStr(strm,(void*)0x00510780);}__except(1){}}
+            uint8_t m1[32]={0},m2[32]={0},m3[32]={0},m4[32]={0};
+            __try{
+                fnMStrN(m1,"s01_effects_pack");fnMStrN(m2,"s01_effects_pack");
+                fnPushPackN(msm,m1,m2,-1,true);
+                fnMStrDtorN(m1);fnMStrDtorN(m2);
+                if(*(int*)msm==0){
+                    fnMStrN(m3,"s01_fathers_pride");fnMStrN(m4,"pk_s01_fathers_pride");
+                    fnPushPackN(msm,m3,m4,-1,true);
+                    fnMStrDtorN(m3);fnMStrDtorN(m4);
+                }
+            }__except(1){}
             FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
-            if(lf){fprintf(lf,"FLUSH_S01_PACK msm=%08X part=%08X\n",(uint32_t)msm,(uint32_t)part);fclose(lf);}
+            if(lf){fprintf(lf,"NATIVE_PUSH_TRUE msm=%08X st=%d\n",(uint32_t)msm,*(int*)msm);fclose(lf);}
         }
     }
     if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBankN("s01_fathers_pride",false);CallNativePlaySfx("sfx_rain_1");}__except(1){}}
@@ -206,7 +210,7 @@ LRESULT CALLBACK PanelProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
     if(id==103){SaveIni();SetWindowTextA((HWND)lp,"Saved!");}
     if(id==107||id==108||id==109){g_LockTod=(id==107)?0:(id==108?1:-1);g_LastTodMs=0;if(g_LockTod>=0)InstallHooks();SetWindowTextA(g_BtnDay,g_LockTod==0?"Day [ON]":"Day");SetWindowTextA(g_BtnNight,g_LockTod==1?"Night [ON]":"Night");SetWindowTextA(g_BtnAuto,g_LockTod<0?"Auto [ON]":"Auto");}
     if(id==117){g_WinterCity=(SendMessageA(g_ChkWinter,BM_GETCHECK,0,0)==BST_CHECKED);EnsureTexHook();UpdateNativeRain();if(g_WinterCity){if(!g_TexSnowRoad)g_TexSnowRoad=MakeProcSnowTex(0);if(!g_TexSnowRoof)g_TexSnowRoof=MakeProcSnowTex(1);if(!g_TexFrost)g_TexFrost=MakeProcSnowTex(2);}SetWindowTextA(g_LblCmd,g_WinterCity?"Winter City Cover: ON":"Winter City Cover: OFF");}
-    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (S01 Native)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF");}SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
+    if(id==118||id==119){g_NativeRainMode=(id==118)?1:-1;if(g_NativeRainMode==1){g_LockTod=2;g_LastTodMs=0;SetWindowTextA(g_LblCmd,"Native Rain: ON (S01 True)");}else{if(g_LockTod==2){g_LockTod=1;g_LastTodMs=0;}SetWindowTextA(g_LblCmd,"Native Rain: OFF");}SetWindowTextA(g_BtnRainOn,g_NativeRainMode==1?"Native Rain [ON]":"Native Rain ON");SetWindowTextA(g_BtnRainOff,g_NativeRainMode==-1?"Rain OFF [ON]":"Native Rain OFF");}if(id==114){g_Snow=(SendMessageA(g_ChkSnow,BM_GETCHECK,0,0)==BST_CHECKED);g_SnowInit=false;if(g_Snow){InstallHooks();SetWindowTextA(g_LblCmd,"3D Snow (Physics): ON");}}
     if(id==112){char*cmd=(char*)calloc(1,128);GetWindowTextA(g_EdtCmd,cmd,127);RunConsoleCmd(cmd);free(cmd);}
   }
   if(m==WM_CLOSE){g_Menu=false;ShowWindow(h,SW_HIDE);return 0;}
