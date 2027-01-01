@@ -67,7 +67,7 @@ void UpdateNativeRain(){
             if(lf){fprintf(lf,"NATIVE_PUSH_TRUE msm=%08X st=%d\n",(uint32_t)msm,*(int*)msm);fclose(lf);}
         }
     }
-    if(!g_SfxInited){g_SfxInited=1;__try{fnLoadSndBankN("s01_fathers_pride",false);CallNativePlaySfx("sfx_rain_1");}__except(1){}}
+    // sfx bank already loaded by fnPushPackN
     DWORD now=GetTickCount();
     if(now-g_LastSpawnMs>=2500){
         g_LastSpawnMs=now;
