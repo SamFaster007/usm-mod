@@ -45,7 +45,7 @@ static LooseRainItem g_RainFiles[]={
 {0x8E5CE0A1u,4,"C:\\USM_Mod\\rain_s01\\0x-71A31F5F.ENT",0,0},{0x0CA95325u,6,"C:\\USM_Mod\\rain_s01\\FX_LTNGSTRIKE_B.DDS",0,0},
 {0x12C6AD82u,6,"C:\\USM_Mod\\rain_s01\\FX_HALO_02.DDS",0,0},{0x1B9DE956u,6,"C:\\USM_Mod\\rain_s01\\FX_BOLT_CORE.DDS",0,0},
 {0x34E6867Du,6,"C:\\USM_Mod\\rain_s01\\FX_SMOKE_02.DDS",0,0}};
-uint8_t* __cdecl hkGetRes(const void* rid,int* msz,void** slot){uint8_t* r=origGetRes?origGetRes(rid,msz,slot):0;if(g_NativeRainMode==1&&!r&&CanRead((uintptr_t)rid,8)){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"MISS h=%08X t=%d\n",*(const uint32_t*)rid,*(const int*)((uintptr_t)rid+4));fclose(lf);}}if(!r&&CanRead((uintptr_t)rid,8)){uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);for(int i=0;i<17;++i){if(g_RainFiles[i].h==h&&(g_RainFiles[i].t==t||(g_RainFiles[i].t==4&&t==5))){if(!g_RainFiles[i].mem){FILE* f=fopen(g_RainFiles[i].fn,"rb");if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}}if(g_RainFiles[i].mem){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"HIT h=%08X t=%d\n",h,t);fclose(lf);}if(msz)*msz=g_RainFiles[i].sz;if(slot)*slot=0;return g_RainFiles[i].mem;}}}}return r;}
+uint8_t* __cdecl hkGetRes(const void* rid,int* msz,void** slot){uint8_t* r=origGetRes?origGetRes(rid,msz,slot):0;if(g_NativeRainMode==1&&!r&&CanRead((uintptr_t)rid,8)){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"MISS h=%08X t=%d\n",*(const uint32_t*)rid,*(const int*)((uintptr_t)rid+4));fclose(lf);}}if(!r&&CanRead((uintptr_t)rid,8)){uint32_t h=*(const uint32_t*)rid;int t=*(const int*)((uintptr_t)rid+4);for(int i=0;i<17;++i){if(g_RainFiles[i].h==h){if(!g_RainFiles[i].mem){FILE* f=fopen(g_RainFiles[i].fn,"rb");if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}}if(g_RainFiles[i].mem){FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"HIT h=%08X t=%d\n",h,t);fclose(lf);}if(msz)*msz=g_RainFiles[i].sz;if(slot)*slot=0;return g_RainFiles[i].mem;}}}}return r;}
 typedef bool(__cdecl*RawIfEx_t)();static RawIfEx_t origIfEx=0;
 bool __stdcall OnGetResIfExists(const void* rid,void* a2,uint8_t** a3,void* slot,int* msz){
     if(g_NativeRainMode==1&&CanRead((uintptr_t)rid,8)){
@@ -53,7 +53,7 @@ bool __stdcall OnGetResIfExists(const void* rid,void* a2,uint8_t** a3,void* slot
         FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
         if(lf){fprintf(lf,"IFEX h=%08X t=%d\n",h,t);fclose(lf);}
         for(int i=0;i<17;++i){
-            if(g_RainFiles[i].h==h&&(g_RainFiles[i].t==t||(g_RainFiles[i].t==4&&t==5))){
+            if(g_RainFiles[i].h==h){
                 if(!g_RainFiles[i].mem){FILE* f=fopen(g_RainFiles[i].fn,"rb");if(f){fseek(f,0,SEEK_END);int s=(int)ftell(f);fseek(f,0,SEEK_SET);uint8_t* b=(uint8_t*)VirtualAlloc(0,s+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(b){fread(b,1,s,f);g_RainFiles[i].mem=b;g_RainFiles[i].sz=s;}fclose(f);}}
                 if(g_RainFiles[i].mem){if(msz)*msz=g_RainFiles[i].sz;if(a3)*a3=g_RainFiles[i].mem;return true;}
             }
