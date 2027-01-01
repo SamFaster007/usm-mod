@@ -15,7 +15,7 @@ static bool g_CatOpen[4] = { true, true, true, true };
 static bool g_Af16xEnabled = true;
 
 inline void OvRect(void* q, float x, float y, float w, float h, uint32_t col) {
-    void* wt = (*(uintptr_t*)0x00973840) ? *(void**)0x00973840 : 0;
+    void* wt = (!IsBadReadPtr((void*)0x00973840, 4) && *(uintptr_t*)0x00973840) ? *(void**)0x00973840 : 0;
     memset(q, 0, 100);
     float* f = (float*)q; uint32_t* u = (uint32_t*)q;
     *(float*)((uintptr_t)q + 0x50) = 0.01f;
@@ -54,6 +54,7 @@ inline void OvText(void* q, float x, float y, float sc, uint32_t col, const char
         }
     }
 }
+inline void UpdateOverlayInput() { static bool wasF1 = false; bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0); if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); } wasF1 = f1; }
 inline void RenderDebugOverlay() {
     static bool wasF1 = false;
     bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0);

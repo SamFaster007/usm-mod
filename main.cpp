@@ -188,10 +188,13 @@ g_BtnRun=CreateWindowA("BUTTON","Run",WS_CHILD|WS_VISIBLE,552,202,76,24,g_Panel,
 g_LblCmd=CreateWindowA("STATIC","Ready.",WS_CHILD|WS_VISIBLE,330,236,298,22,g_Panel,0,wc.hInstance,0);
 g_BrEdit=CreateSolidBrush(RGB(28,36,62));{typedef HRESULT(WINAPI*SWT_t)(HWND,LPCWSTR,LPCWSTR);HMODULE ux=GetModuleHandleA("uxtheme.dll");if(ux){SWT_t swt=(SWT_t)GetProcAddress(ux,"SetWindowTheme");if(swt){swt(g_ChkCombat,L"",L"");swt(g_ChkTorch,L"",L"");swt(g_ChkCam,L"",L"");swt(g_ChkSnow,L"",L"");swt(g_ChkWinter,L"",L"");}}}UpdateLabels();}
 DWORD WINAPI Worker(LPVOID){
+Sleep(1500);InstallHooks();EnsureAepsHook();EnsureTexHook();
 #if !BOOSTY_TORCH_UNLOCKED
-return 0;
+for(;;){Sleep(30);UpdateOverlayInput();}
+#else
+InitPanel();bool wasKey=false;MSG msg;for(;;){while(PeekMessageA(&msg,0,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageA(&msg);}Sleep(30);UpdateOverlayInput();if(g_Menu&&g_TorchBoost)UpdateLabels();bool key=(GetAsyncKeyState(VK_F2)&0x8000);if(key&&!wasKey){g_Menu=!g_Menu;ShowWindow(g_Panel,g_Menu?SW_SHOW:SW_HIDE);if(g_Menu)SetForegroundWindow(g_Panel);}wasKey=key;}
 #endif
-InitPanel();bool wasKey=false;MSG msg;for(;;){while(PeekMessageA(&msg,0,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageA(&msg);}Sleep(40);if(g_Menu&&g_TorchBoost)UpdateLabels();bool key=(GetAsyncKeyState(VK_F1)&0x8000)||(GetAsyncKeyState(VK_INSERT)&0x8000);if(key&&!wasKey){g_Menu=!g_Menu;ShowWindow(g_Panel,g_Menu?SW_SHOW:SW_HIDE);if(g_Menu)SetForegroundWindow(g_Panel);}wasKey=key;}}
+}
 BOOL WINAPI DllMain(HINSTANCE h,DWORD r,LPVOID){if(r==DLL_PROCESS_ATTACH){DisableThreadLibraryCalls(h);CreateThread(0,1048576,Worker,0,0,0);}return 1;}
 
 
