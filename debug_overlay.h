@@ -108,7 +108,7 @@ inline void RenderDebugOverlay() {
         bool dn = (GetAsyncKeyState(VK_DOWN) & 0x8000) != 0;
         bool lt = (GetAsyncKeyState(VK_LEFT) & 0x8000) != 0;
         bool rt = (GetAsyncKeyState(VK_RIGHT) & 0x8000) != 0;
-        bool ok = ((GetAsyncKeyState(VK_RETURN) & 0x8000) != 0) || ((GetAsyncKeyState(VK_SPACE) & 0x8000) != 0); bool fastKey = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0; float stp = fastKey ? 0.10f : 0.01f; int ssc = fastKey ? 500 : 50;
+        bool ok = ((GetAsyncKeyState(VK_RETURN) & 0x8000) != 0) || ((GetAsyncKeyState(VK_SPACE) & 0x8000) != 0); static DWORD g_ltStart=0, g_rtStart=0; static bool g_ltWas=false, g_rtWas=false; if (lt && !g_ltWas) g_ltStart = now; if (rt && !g_rtWas) g_rtStart = now; float stepMult = 1.0f; if (lt || rt) { DWORD held = now - (lt ? g_ltStart : g_rtStart); if (held > 1000) stepMult = 100.0f; else if (held > 600) stepMult = 30.0f; else if (held > 300) stepMult = 10.0f; else if (held > 100) stepMult = 3.0f; } g_ltWas = lt; g_rtWas = rt; float stp = 0.01f * stepMult; int ssc = (int)(50.0f * stepMult);
         if (up) { g_OvSel = (g_OvSel + n - 1) % n; lastKeyMs = now; }
         else if (dn) { g_OvSel = (g_OvSel + 1) % n; lastKeyMs = now; }
         else if (ok || lt || rt) {
