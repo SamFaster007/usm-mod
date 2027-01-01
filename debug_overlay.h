@@ -58,12 +58,12 @@ inline void OvText(void* q, float x, float y, float sc, uint32_t col, const char
         }
     }
 }
-inline void UpdateOverlayInput() { static bool wasF1 = false; bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0); if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); } wasF1 = f1; }
+inline void UpdateOverlayInput() { static bool wasF1 = false; bool f1 = ((GetAsyncKeyState(VK_F1) & 0x8000) != 0) || ((GetAsyncKeyState(VK_INSERT) & 0x8000) != 0); if (f1 && !wasF1) { g_OvOpen = !g_OvOpen; if (g_OvOpen) InstallHooks(); } wasF1 = f1; static bool g_CurShown = false; if (g_OvOpen && !g_CurShown) { ShowCursor(TRUE); g_CurShown = true; } else if (!g_OvOpen && g_CurShown) { ShowCursor(FALSE); g_CurShown = false; } }
 inline void RenderDebugOverlay() {
     if (!g_OvOpen) return;
 
     struct Item { int type; int cat; int id; char txt[64]; };
-    Item items[24]; int n = 0;
+    Item items[24]; int n = 0; auto addOptBool = [&](int c, int id, const char* fmt, bool bval) { if (!g_CatOpen[c]) return; items[n].type = 1; items[n].cat = c; items[n].id = id; sprintf(items[n].txt, fmt, bval ? "ON" : "OFF"); n++; };
     auto addCat = [&](int c, const char* title) {
         items[n].type = 0; items[n].cat = c; items[n].id = 0;
         sprintf(items[n].txt, "%s %s", g_CatOpen[c] ? "[-]" : "[+]", title); n++;
@@ -75,27 +75,27 @@ inline void RenderDebugOverlay() {
     };
 
     addCat(0, "HARDCORE COMBAT");
-    addOpt(0, 1, "  Combat & Speed: %s", g_CombatActive ? 1.f : 0.f);
+    addOptBool(0, 1, "  Combat & Speed: %s", g_CombatActive);
     addOpt(0, 2, "  Enemy & Boss Damage: %.2fx", g_EnemyDmg);
     addOpt(0, 3, "  Enemy & Boss Aggro: %.2fx", g_Aggro);
 
     addCat(1, "MOVEMENT & HEROES");
     addOpt(1, 4, "  Spider-Man Speed: %.2fx", g_SpideySpeed);
 #if BOOSTY_TORCH_UNLOCKED
-    addOpt(1, 5, "  Johnny Storm Boost: %s", g_TorchBoost ? 1.f : 0.f);
+    addOptBool(1, 5, "  Johnny Storm Boost: %s", g_TorchBoost);
     addOpt(1, 6, "  Johnny Storm Speed: %.2fx", g_TorchSpeed);
 #endif
 
     addCat(2, "WINTER & WEATHER");
-    addOpt(2, 7, "  Winter City Cover: %s", g_WinterCity ? 1.f : 0.f);
-    addOpt(2, 8, "  3D Snowfall: %s", g_Snow ? 1.f : 0.f);
+    addOptBool(2, 7, "  Winter City Cover: %s", g_WinterCity);
+    addOptBool(2, 8, "  3D Snowfall: %s", g_Snow);
     addOpt(2, 9, "  Snow Wind Force: %.2fx", g_Wind);
     addOpt(2, 10, "  Snow Flakes: %.0f", (float)g_SnowCount);
     addOpt(2, 11, "  Time of Day (0..3 / -1 Auto): %.0f", (float)g_LockTod);
 
     addCat(3, "GRAPHICS & SYSTEM");
-    addOpt(3, 12, "  HD Graphics (AF 16x): %s", g_Af16xEnabled ? 1.f : 0.f); addOpt(3, 15, "  Disable Tutorial Hints: %s", g_NoHints ? 1.f : 0.f);
-    addOpt(3, 13, "  Free Cam (IJKL+UO): %s", g_FreeCam ? 1.f : 0.f);
+    addOptBool(3, 12, "  HD Graphics (AF 16x): %s", g_Af16xEnabled); addOptBool(3, 15, "  Disable Tutorial Hints: %s", g_NoHints);
+    addOptBool(3, 13, "  Free Cam (IJKL+UO): %s", g_FreeCam);
     addOpt(3, 14, "  [ Save Settings to INI ]", 0.f);
 
     if (g_OvSel >= n) g_OvSel = n - 1;
@@ -114,17 +114,17 @@ inline void RenderDebugOverlay() {
             lastKeyMs = now; Item& it = items[g_OvSel];
             if (it.type == 0 && ok) g_CatOpen[it.cat] = !g_CatOpen[it.cat];
             else if (it.id == 1 && ok) { g_CombatActive = !g_CombatActive; InstallHooks(); }
-            else if (it.id == 2) { g_EnemyDmg += (rt ? 0.25f : (lt ? -0.25f : 0.f)); if (g_EnemyDmg < 1.f) g_EnemyDmg = 1.f; if (g_EnemyDmg > 5.f) g_EnemyDmg = 5.f; InstallHooks(); }
-            else if (it.id == 3) { g_Aggro += (rt ? 0.25f : (lt ? -0.25f : 0.f)); if (g_Aggro < 1.f) g_Aggro = 1.f; if (g_Aggro > 10.f) g_Aggro = 10.f; InstallHooks(); }
-            else if (it.id == 4) { g_SpideySpeed += (rt ? 0.15f : (lt ? -0.15f : 0.f)); if (g_SpideySpeed < 1.f) g_SpideySpeed = 1.f; if (g_SpideySpeed > 5.f) g_SpideySpeed = 5.f; InstallHooks(); }
+            else if (it.id == 2) { g_EnemyDmg += (rt ? 0.01f : (lt ? -0.01f : 0.f)); if (g_EnemyDmg < 1.f) g_EnemyDmg = 1.f; if (g_EnemyDmg > 5.f) g_EnemyDmg = 5.f; InstallHooks(); }
+            else if (it.id == 3) { g_Aggro += (rt ? 0.01f : (lt ? -0.01f : 0.f)); if (g_Aggro < 1.f) g_Aggro = 1.f; if (g_Aggro > 10.f) g_Aggro = 10.f; InstallHooks(); }
+            else if (it.id == 4) { g_SpideySpeed += (rt ? 0.01f : (lt ? -0.01f : 0.f)); if (g_SpideySpeed < 1.f) g_SpideySpeed = 1.f; if (g_SpideySpeed > 5.f) g_SpideySpeed = 5.f; InstallHooks(); }
 #if BOOSTY_TORCH_UNLOCKED
             else if (it.id == 5 && ok) { g_TorchBoost = !g_TorchBoost; g_StormActor = 0; InstallHooks(); }
-            else if (it.id == 6) { g_TorchSpeed += (rt ? 0.25f : (lt ? -0.25f : 0.f)); if (g_TorchSpeed < 1.f) g_TorchSpeed = 1.f; if (g_TorchSpeed > 10.f) g_TorchSpeed = 10.f; InstallHooks(); }
+            else if (it.id == 6) { g_TorchSpeed += (rt ? 0.01f : (lt ? -0.01f : 0.f)); if (g_TorchSpeed < 1.f) g_TorchSpeed = 1.f; if (g_TorchSpeed > 10.f) g_TorchSpeed = 10.f; InstallHooks(); }
 #endif
             else if (it.id == 7 && ok) { g_WinterCity = !g_WinterCity; EnsureTexHook(); }
             else if (it.id == 8 && ok) { g_Snow = !g_Snow; g_SnowInit = false; EnsureAepsHook(); }
-            else if (it.id == 9) { g_Wind += (rt ? 0.20f : (lt ? -0.20f : 0.f)); if (g_Wind < 0.f) g_Wind = 0.f; if (g_Wind > 3.f) g_Wind = 3.f; }
-            else if (it.id == 10) { g_SnowCount += (rt ? 300 : (lt ? -300 : 0)); if (g_SnowCount < 400) g_SnowCount = 400; if (g_SnowCount > 4500) g_SnowCount = 4500; }
+            else if (it.id == 9) { g_Wind += (rt ? 0.01f : (lt ? -0.01f : 0.f)); if (g_Wind < 0.f) g_Wind = 0.f; if (g_Wind > 3.f) g_Wind = 3.f; }
+            else if (it.id == 10) { g_SnowCount += (rt ? 50 : (lt ? -50 : 0)); if (g_SnowCount < 400) g_SnowCount = 400; if (g_SnowCount > 4500) g_SnowCount = 4500; }
             else if (it.id == 11) { g_LockTod += (rt ? 1 : (lt ? -1 : 0)); if (g_LockTod > 3) g_LockTod = -1; if (g_LockTod < -1) g_LockTod = 3; ApplyTod(); }
             else if (it.id == 12 && ok) g_Af16xEnabled = !g_Af16xEnabled; else if (it.id == 15 && ok) g_NoHints = !g_NoHints;
             else if (it.id == 13 && ok) { g_FreeCam = !g_FreeCam; InstallHooks(); }
@@ -141,9 +141,9 @@ inline void RenderDebugOverlay() {
         float y = 58.0f + i * 22.0f;
         if (i == g_OvSel) OvRect(q, 28.0f, y - 2.0f, 422.0f, 20.0f, 0xC02A4B8Du);
         char line[80]; strncpy(line, items[i].txt, 79); line[79] = 0;
-        char* pBool = strstr(line, ": 1"); if (pBool && items[i].id != 11 && items[i].id != 10) strcpy(pBool, ": ON");
-        char* pZero = strstr(line, ": 0"); if (pZero && items[i].id != 11 && items[i].id != 10) strcpy(pZero, ": OFF");
-        uint32_t col = (items[i].type == 0) ? 0xFFFFD25Au : ((i == g_OvSel) ? 0xFFFFFFFFu : 0xFFD8E6FFu);
+
+
+        auto isActive = [&](int id) -> bool { switch(id) { case 1: return g_CombatActive; case 5: return g_TorchBoost; case 7: return g_WinterCity; case 8: return g_Snow; case 12: return g_Af16xEnabled; case 13: return g_FreeCam; case 15: return g_NoHints; default: return false; } }; uint32_t col; if (items[i].type == 0) col = 0xFFFFD25Au; else if (i == g_OvSel) col = 0xFFFFFFFFu; else if (items[i].id == 14) col = 0xFFD8E6FFu; else if (items[i].id >= 2 && items[i].id <= 11) col = 0xFFD8E6FFu; else if (isActive(items[i].id)) col = 0xFF7CFF7Cu; else col = 0xFF808080u;
         OvText(q, 36.0f, y + 3.0f, 1.4f, col, line);
     }
     
