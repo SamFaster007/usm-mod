@@ -35,7 +35,7 @@ void RegOneDds(const char* nm,const char* path){
     FILE* f=fopen(path,"rb");if(!f)return;
     fseek(f,0,SEEK_END);int sz=(int)ftell(f);fseek(f,0,SEEK_SET);
     uint8_t* buf=(uint8_t*)VirtualAlloc(0,sz+64,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
-    if(buf){fread(buf,1,sz,f);TlFixStr fs={0};void* tex=0;__try{fnTlFixCtor(&fs,nm);tex=fnNglLoadInPlace(&fs,0,buf,sz);}__except(1){}FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"DDS %s tex=%08X h=%08X\n",nm,(uint32_t)tex,fs.h);fclose(lf);}}
+    if(buf){fread(buf,1,sz,f);TlFixStr fs={0};void* tex=0;__try{fnTlFixCtor(&fs,nm);tex=fnNglLoadInPlace(&fs,2,buf,sz);}__except(1){}FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");if(lf){fprintf(lf,"DDS %s tex=%08X h=%08X\n",nm,(uint32_t)tex,fs.h);fclose(lf);}}
     fclose(f);
 }
 void EnsureAllRainTex(){
@@ -95,7 +95,7 @@ void UpdateNativeRain(){
     if(now-g_LastSpawnMs>=2500){
         g_LastSpawnMs=now;
         float hx=0.0f,hy=25.0f,hz=0.0f;
-        if(CanRead(0x0095C878,4)){uintptr_t w=*(uintptr_t*)0x0095C878;if(CanRead(w+0x270,4)){uintptr_t h=*(uintptr_t*)(w+0x270);if(CanRead(h+0x28,4)){uintptr_t p=*(uintptr_t*)(h+0x28);if(CanRead(p+0x30,12)){hx=*(float*)(p+0x30);hy=*(float*)(p+0x34);hz=*(float*)(p+0x38);}}}}
+        if(CanRead(0x0095C770,4)){uintptr_t w=*(uintptr_t*)0x0095C770;uintptr_t h=0;__try{h=((uintptr_t(__thiscall*)(uintptr_t,int))0x005319E0)(w,0);}__except(1){}if(CanRead(h+0x28,4)){uintptr_t p=*(uintptr_t*)(h+0x28);if(CanRead(p+0x30,12)){hx=*(float*)(p+0x30);hy=*(float*)(p+0x34);hz=*(float*)(p+0x38);}}}
         uint32_t res=0;
         __try{res=CallCreatePfxPos("effects\\aeps\\fx_rainfall",hx,hy+5.0f,hz);CallPreRollPfx(2.0f);}__except(1){}
         FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
