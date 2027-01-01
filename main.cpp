@@ -35,16 +35,16 @@ typedef uintptr_t(__cdecl*PopCtx_t)();static PopCtx_t fnPopCtx=(PopCtx_t)0x00558
 typedef void(__cdecl*LoadSndBankN_t)(const char*,bool);static LoadSndBankN_t fnLoadSndBankN=(LoadSndBankN_t)0x0054DC10;
 uint32_t CallNativeCreatePfxPos(const char* s,float x,float y,float z){
     VmStkN st={0};st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;*(float*)&st.buf[1]=x;*(float*)&st.buf[2]=y;*(float*)&st.buf[3]=z;st.SP=st.buffer+16;
-    uint32_t d[8]={0};((SlfFnN_t)0x00678F30)(d,0,&st,0);
+    uint32_t d[8]={0};d[1]=CanRead(0x0096BB50,4)?*(uint32_t*)0x0096BB50:0;((SlfFnN_t)0x00678F30)(d,0,&st,0);
     return (st.buf[0]!=(uint32_t)s&&st.buf[0]!=0x7BAD05CFu)?st.buf[0]:st.buf[4];
 }
 void CallNativePreRoll(float sec){
     VmStkN st={0};st.buffer=(char*)st.buf;*(float*)&st.buf[0]=sec;st.SP=st.buffer+4;
-    uint32_t d[8]={0};((SlfFnN_t)0x00664510)(d,0,&st,0);
+    uint32_t d[8]={0};d[1]=CanRead(0x0096BB50,4)?*(uint32_t*)0x0096BB50:0;((SlfFnN_t)0x00664510)(d,0,&st,0);
 }
 void CallNativePlaySfx(const char* s){
     VmStkN st={0};st.buffer=(char*)st.buf;st.buf[0]=(uint32_t)s;st.SP=st.buffer+4;
-    uint32_t d[8]={0};((SlfFnN_t)0x0067E920)(d,0,&st,0);
+    uint32_t d[8]={0};d[1]=CanRead(0x0096BB50,4)?*(uint32_t*)0x0096BB50:0;((SlfFnN_t)0x0067E920)(d,0,&st,0);
 }
 void UpdateNativeRain(){
     if(g_NativeRainMode!=1)return;
