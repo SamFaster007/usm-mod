@@ -29,6 +29,7 @@ typedef void(__thiscall*MStrCtorN_t)(void*,const char*);static MStrCtorN_t fnMSt
 typedef void(__thiscall*MStrDtorN_t)(void*);static MStrDtorN_t fnMStrDtorN=(MStrDtorN_t)0x004015C0;
 typedef void(__thiscall*PushPackN_t)(uintptr_t,void*,void*,int,bool);static PushPackN_t fnPushPackN=(PushPackN_t)0x005D7FE0;
 typedef uint32_t(__cdecl*CreatePfx1_t)(const void*);static CreatePfx1_t fnCreatePfx1=(CreatePfx1_t)0x004F09C0;
+typedef uintptr_t(__cdecl*GetBestCtx_t)(int);static GetBestCtx_t fnGetBestCtx=(GetBestCtx_t)0x00537610;typedef uintptr_t(__cdecl*PushCtxSlot_t)(uintptr_t);static PushCtxSlot_t fnPushCtxSlot=(PushCtxSlot_t)0x00542740;
 void UpdateNativeRain(){
     if(g_NativeRainMode!=1)return;
     if(CanRead(0x0096851C,4)){
@@ -60,10 +61,15 @@ void UpdateNativeRain(){
         if(lf0){fprintf(lf0,"BEFORE_004F09C0 pos=(%.1f,%.1f,%.1f)\n",hx,hy+6.0f,hz);fflush(lf0);fclose(lf0);}
         uint32_t pfx=0;
         __try{
+            uintptr_t slot=fnGetBestCtx(6);
+            uintptr_t oldSlot=slot?fnPushCtxSlot(slot):0;
             uint8_t msPath[32]={0};
             fnMStrN(msPath,"effects\\aeps\\fx_rainfall");
             pfx=fnCreatePfx1(msPath);
             fnMStrDtorN(msPath);
+            if(oldSlot)fnPushCtxSlot(oldSlot);
+            FILE* lfc=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
+            if(lfc){fprintf(lfc,"CTX_SLOT slot=%08X old=%08X pfx=%08X\n",(uint32_t)slot,(uint32_t)oldSlot,pfx);fflush(lfc);fclose(lfc);}
         }__except(1){}
         FILE* lf=fopen("C:\\USM_Mod\\Work\\Ultimate Spider-Man\\Scripts\\rain_log.txt","a");
         if(lf){fprintf(lf,"AFTER_004F09C0 pfx=%08X\n",pfx);fflush(lf);fclose(lf);}
