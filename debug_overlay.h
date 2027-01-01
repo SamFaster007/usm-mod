@@ -45,11 +45,15 @@ inline void OvText(void* q, float x, float y, float sc, uint32_t col, const char
         if (c >= 'a' && c <= 'z') c -= 32;
         if (c < 32 || c > 95) continue;
         const uint8_t* g = OV_FONT[c - 32];
-        for (int colIdx = 0; colIdx < 5; ++colIdx) {
-            uint8_t bits = g[colIdx];
-            if (!bits) continue;
-            for (int row = 0; row < 7; ++row) {
-                if (bits & (1 << row)) OvRect(q, x + colIdx * sc, y + row * sc, sc, sc, col);
+        for (int row = 0; row < 7; ++row) {
+            int run = 0;
+            for (int colIdx = 0; colIdx <= 5; ++colIdx) {
+                bool on = (colIdx < 5) && ((g[colIdx] & (1 << row)) != 0);
+                if (on) { run++; }
+                else if (run > 0) {
+                    OvRect(q, x + (colIdx - run) * sc, y + row * sc, run * sc, sc, col);
+                    run = 0;
+                }
             }
         }
     }
