@@ -174,7 +174,7 @@ void RenderWebTightropes(){
     float ux=*(float*)(po+16),uy=*(float*)(po+20),uz=*(float*)(po+24);
     float fx=*(float*)(po+32),fy=*(float*)(po+36),fz=*(float*)(po+40);
     float cx=*(float*)(po+48),cy=*(float*)(po+52),cz=*(float*)(po+56);
-    int W=1920,H=1080;float fov=W*0.85f;
+    int W=1280,H=960;if(CanRead(0x00971F94,4)){uintptr_t dev=*(uintptr_t*)0x00971F94;if(CanRead(dev,8)){uintptr_t vt=*(uintptr_t*)dev;if(CanRead(vt,0xC4)){uint32_t* vp=(uint32_t*)calloc(6,4);((int(__stdcall*)(uintptr_t,uint32_t*))(*(uintptr_t*)(vt+0xC0)))(dev,vp);if(*(vp+2)>=320&&*(vp+3)>=240){W=(int)*(vp+2);H=(int)*(vp+3);}free(vp);}}}float fov=W*0.85f;
     void*q=malloc(112);
     for(int i=0;i<g_WebTightropeCount;i++){
         WebTightrope&r=g_WebTightropes[i];
@@ -189,12 +189,12 @@ void RenderWebTightropes(){
         if(vz2<1.2f)continue;
         float vx2=dx2*rx+dy2*ry+dz2*rz,vy2=dx2*ux+dy2*uy+dz2*uz;
         float sx2=W*0.5f+(vx2/vz2)*fov,sy2=H*0.5f-(vy2/vz2)*fov;
-        int segs=80;
+        int segs=200;
         for(int k=0;k<=segs;k++){
             float tt=(float)k/segs;
             float sx=sx1+(sx2-sx1)*tt;
             float sy=sy1+(sy2-sy1)*tt;
-            OvRect(q,sx-1.5f,sy-1.5f,3.0f,3.0f,0xFF202020u);
+            OvRect(q,sx-2.5f,sy-2.5f,5.0f,5.0f,0xFF202020u);
         }
     }
     free(q);
