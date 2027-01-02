@@ -150,10 +150,18 @@ static void SpawnPolytube(float ax,float ay,float az,float bx,float by,float bz)
     memset(mem,0,0x178);
     uint32_t hashVal=((uint32_t(__cdecl*)())0x004BFD50)();
     ((void(__thiscall*)(void*,const uint32_t*,uint32_t))0x005A57A0)(mem,&hashVal,0);
+    // absolute PO = identity (16 float = 64 bytes) - иначе control pts коллапсируют в 0
+    float* absPo=(float*)*(uintptr_t*)((uintptr_t)mem+0x14);
+    if(absPo){
+        static const float ident[16]={1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+        for(int i=0;i<16;i++)absPo[i]=ident[i];
+    }
+    // параметры трубки (как в ai_state_swing)
     *(float*)((uintptr_t)mem+0xF0)=0.1f;
     *(int*)((uintptr_t)mem+0xF4)=2;
     *(float*)((uintptr_t)mem+0xF8)=1.5f;
     *(float*)((uintptr_t)mem+0x104)=45.0f;
+    // 4 control points
     uint8_t* cbuf=(uint8_t*)malloc(48);
     if(!cbuf){free(mem);return;}
     memset(cbuf,0,48);
@@ -170,12 +178,18 @@ static void SpawnPolytube(float ax,float ay,float az,float bx,float by,float bz)
     ((void(__thiscall*)(void*,int,const float*))0x0048F030)((void*)((uintptr_t)mem+0x80),2,m2);
     ((void(__thiscall*)(void*,int,const float*))0x0048F030)((void*)((uintptr_t)mem+0x80),3,b);
     ((void(__thiscall*)(void*,int,int))0x0048DA10)((void*)((uintptr_t)mem+0x80),10,3);
+    // init_offsets — настройка offset'ов по num_sides/tube_radius
+    ((void(__thiscall*)(void*))0x00B96220)(mem);
+    // visibility + добавить в мир + регионы
     *(uint32_t*)((uintptr_t)mem+4)|=0x200u;
+    uintptr_t wds=*(uintptr_t*)0x0095C770;
+    if(wds){uintptr_t em=wds+0x74;((void(__thiscall*)(uintptr_t,void*))0x005E0760)(em,mem);}
+    uintptr_t hero=GetHero();
+    if(hero)((void(__thiscall*)(void*,void*))0x004F56A0)(mem,(void*)hero);
     g_Polytubes[g_PolytubeCount]=(uintptr_t)mem;
     g_PolytubeCtrlBufs[g_PolytubeCount]=cbuf;
     g_PolytubeCount++;
 }
-
 static void RenderPolytubes(){
     for(int i=0;i<g_PolytubeCount;i++){
         if(!g_Polytubes[i])continue;
