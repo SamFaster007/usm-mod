@@ -186,11 +186,24 @@ static void SpawnPolytube(float ax,float ay,float az,float bx,float by,float bz)
     if(wds){uintptr_t em=wds+0x74;((void(__thiscall*)(uintptr_t,void*))0x005E0760)(em,mem);}
     uintptr_t hero=GetHero();
     if(hero)((void(__thiscall*)(void*,void*))0x004F56A0)(mem,(void*)hero);
-    FILE* fw=fopen("HardcoreMod_web.log","a");if(fw){fprintf(fw,"SPAWN #%d: mem=0x%X vtable=0x%X field4=0x%X absPo=0x%X field78=0x%X fieldD0=0x%X ctrl0=%.2f ctrl1=%.2f ctrl2=%.2f ctrl3=%.2f\n",g_PolytubeCount,(uint32_t)mem,*(uint32_t*)mem,*(uint32_t*)((uintptr_t)mem+4),*(uint32_t*)((uintptr_t)mem+0x14),*(uint32_t*)((uintptr_t)mem+0x78),*(uint32_t*)((uintptr_t)mem+0xD0),*(float*)((uintptr_t)mem+0x80),*(float*)((uintptr_t)mem+0x84),*(float*)((uintptr_t)mem+0x88),*(float*)((uintptr_t)mem+0x8C));fclose(fw);}FILE* fw=fopen("HardcoreMod_web.log","a");if(fw){fprintf(fw,"SPAWN #%d: mem=0x%X vtable=0x%X field4=0x%X absPo=0x%X field78=0x%X fieldD0=0x%X ctrl0=%.2f ctrl1=%.2f ctrl2=%.2f ctrl3=%.2f\n",g_PolytubeCount,(uint32_t)mem,*(uint32_t*)mem,*(uint32_t*)((uintptr_t)mem+4),*(uint32_t*)((uintptr_t)mem+0x14),*(uint32_t*)((uintptr_t)mem+0x78),*(uint32_t*)((uintptr_t)mem+0xD0),*(float*)((uintptr_t)mem+0x80),*(float*)((uintptr_t)mem+0x84),*(float*)((uintptr_t)mem+0x88),*(float*)((uintptr_t)mem+0x8C));fclose(fw);}g_Polytubes[g_PolytubeCount]=(uintptr_t)mem;
+    FILE* fw=fopen("HardcoreMod_web.log","a");if(fw)\{fprintf(fw,"SPAWN #%d: mem=0x%X vtable=0x%X field4=0x%X absPo=0x%X field78=0x%X fieldD0=0x%X ctrl0=%.2f ctrl1=%.2f ctrl2=%.2f ctrl3=%.2f\n",g_PolytubeCount,(uint32_t)mem,*(uint32_t*)mem,*(uint32_t*)((uintptr_t)mem\+4),*(uint32_t*)((uintptr_t)mem\+0x14),*(uint32_t*)((uintptr_t)mem\+0x78),*(uint32_t*)((uintptr_t)mem\+0xD0),*(float*)((uintptr_t)mem\+0x80),*(float*)((uintptr_t)mem\+0x84),*(float*)((uintptr_t)mem\+0x88),*(float*)((uintptr_t)mem\+0x8C));fclose(fw);\}g_Polytubes[g_PolytubeCount]=(uintptr_t)mem;
     g_PolytubeCtrlBufs[g_PolytubeCount]=cbuf;
     g_PolytubeCount++;
 }
-static void RenderPolytubes(){static int frameCnt=0;frameCnt++;if(frameCnt==1||frameCnt%60==0){FILE* fw=fopen("HardcoreMod_web.log","a");if(fw){fprintf(fw,"RENDER frame=%d count=%d",frameCnt,g_PolytubeCount);for(int i=0;i<g_PolytubeCount&&i<4;i++){fprintf(fw," | #%d: mem=0x%X vt=0x%X f4=0x%X f78=0x%X fD0=0x%X",i,(uint32_t)g_Polytubes[i],*(uint32_t*)g_Polytubes[i],*(uint32_t*)(g_Polytubes[i]+4),*(uint32_t*)(g_Polytubes[i]+0x78),*(uint32_t*)(g_Polytubes[i]+0xD0));}fprintf(fw,"\n");fclose(fw);}}static int frameCnt=0;frameCnt++;if(frameCnt==1||frameCnt%60==0){FILE* fw=fopen("HardcoreMod_web.log","a");if(fw){fprintf(fw,"RENDER frame=%d count=%d",frameCnt,g_PolytubeCount);for(int i=0;i<g_PolytubeCount&&i<4;i++){fprintf(fw," | #%d: mem=0x%X vt=0x%X f4=0x%X f78=0x%X fD0=0x%X",i,(uint32_t)g_Polytubes[i],*(uint32_t*)g_Polytubes[i],*(uint32_t*)(g_Polytubes[i]+4),*(uint32_t*)(g_Polytubes[i]+0x78),*(uint32_t*)(g_Polytubes[i]+0xD0));}fprintf(fw,"\n");fclose(fw);}}
+static void RenderPolytubes(){
+    static int frameCnt=0;
+    frameCnt++;
+    if(frameCnt==1||frameCnt%60==0){
+        FILE* fw=fopen("HardcoreMod_web.log","a");
+        if(fw){
+            fprintf(fw,"RENDER frame=%d count=%d",frameCnt,g_PolytubeCount);
+            for(int i=0;i<g_PolytubeCount&&i<4;i++){
+                fprintf(fw," | #%d: mem=0x%X vt=0x%X f4=0x%X f78=0x%X fD0=0x%X",i,(uint32_t)g_Polytubes[i],*(uint32_t*)g_Polytubes[i],*(uint32_t*)(g_Polytubes[i]+4),*(uint32_t*)(g_Polytubes[i]+0x78),*(uint32_t*)(g_Polytubes[i]+0xD0));
+            }
+            fprintf(fw,"\n");
+            fclose(fw);
+        }
+    }
     for(int i=0;i<g_PolytubeCount;i++){
         if(!g_Polytubes[i])continue;
         ((void(__thiscall*)(void*,float))0x005A5B10)((void*)g_Polytubes[i],0.0f);
